@@ -2,6 +2,8 @@
 
 ## All functions
 
+- [`archive_extract()`](https://pedrobtz.github.io/zuarchive/reference/archive_extract.md)
+  : Extract an archive
 - [`archive_format()`](https://pedrobtz.github.io/zuarchive/reference/archive_format.md)
   : Detect the format of an archive
 - [`archive_limits()`](https://pedrobtz.github.io/zuarchive/reference/archive_limits.md)
@@ -14,3 +16,5 @@
   : Read one member of an archive
 - [`archive_stream()`](https://pedrobtz.github.io/zuarchive/reference/archive_stream.md)
   : Read one member of an archive in chunks
+- [`archive_write()`](https://pedrobtz.github.io/zuarchive/reference/archive_write.md)
+  : Write an archive

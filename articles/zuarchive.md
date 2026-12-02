@@ -33,7 +33,11 @@ text, without extracting anything to disk.
 
 z <- archive_open(zipfile)
 archive_list(z)
+#>        name size compressed  method      mtime type encrypted
+#> 1 hello.txt   16         21 deflate 1980-01-01 file     FALSE
+#> 2  data.csv    8         13 deflate 1980-01-01 file     FALSE
 archive_read(z, "hello.txt", as = "text")
+#> [1] "Hello, archive.\n"
 ```
 
 ## The format comes from the bytes
@@ -45,6 +49,7 @@ detected from its content, never from the file name.
 
 bytes <- readBin(zipfile, "raw", file.size(zipfile))
 archive_format(bytes)
+#> [1] "zip"
 # Open: Should archive_open() accept a connection, or only paths and raw?
 z2 <- archive_open(bytes)
 ```
@@ -59,11 +64,12 @@ limit from a malformed or encrypted archive.
 
 ``` r
 
-small <- archive_open(zipfile, limits = archive_limits(max_member = 8))
+small <- archive_open(zipfile, limits = archive_limits(max_member = 4))
 tryCatch(
   archive_read(small, "data.csv"),
   zuarchive_error_limit = function(e) conditionMessage(e)
 )
+#> [1] "Refusing member \"data.csv\" of \"/tmp/Rtmpm2KLLl/demo.zip\": it exceeds `max_member` (uncompressed bytes of one member). See archive_limits()."
 archive_extract(zipfile, exdir = tempfile())
 ```
 
@@ -81,6 +87,7 @@ b <- tempfile(fileext = ".zip")
 archive_write(a, files, format = "zip", mtime = "fixed", compression = "deflate")
 archive_write(b, files, format = "zip", mtime = "fixed", compression = "deflate")
 identical(readBin(a, "raw", file.size(a)), readBin(b, "raw", file.size(b)))
+#> [1] TRUE
 ```
 
 ## Where next
