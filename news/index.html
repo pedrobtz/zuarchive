@@ -36,6 +36,9 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.0.0.9000" id="zuarchive-0009000-development-version">zuarchive 0.0.0.9000 (development version)<a class="anchor" aria-label="anchor" href="#zuarchive-0009000-development-version"></a></h2>
 <ul><li>Initial CRAN submission.</li>
+<li>
+<code><a href="../reference/archive_open.html">archive_open()</a></code> opens a ZIP, tar or Compound File archive from a path or a raw vector and returns a handle; <code><a href="../reference/archive_format.html">archive_format()</a></code> names the format from the bytes’ magic numbers; <code><a href="../reference/archive_limits.html">archive_limits()</a></code> sets the limits the readers will enforce. Refusals are conditions of class <code>zuarchive_error</code> with the subclasses <code>zuarchive_error_format</code>, <code>_path</code>, <code>_not_found</code> and <code>_limit</code>.</li>
+<li>miniz is linked statically from zukomp’s <code>libzukomp.a</code> (<code>LinkingTo: zukomp (&gt;= 0.2.0)</code>); zukomp is not loaded at run time.</li>
 </ul></div>
   </main></div>
 

@@ -25,8 +25,9 @@ archive_write(zipfile, file.path(src, c("hello.txt", "data.csv")),
 
 ## Open, list and read
 
-`archive_open()` returns a handle. Members are read one at a time, as
-raw bytes or as text, without extracting anything to disk.
+[`archive_open()`](https://pedrobtz.github.io/zuarchive/reference/archive_open.md)
+returns a handle. Members are read one at a time, as raw bytes or as
+text, without extracting anything to disk.
 
 ``` r
 
@@ -50,10 +51,11 @@ z2 <- archive_open(bytes)
 
 ## Hostile input is bounded and classed
 
-Every reader enforces the limits of `archive_limits()`, and extraction
-refuses any member path that would land outside `exdir`. A refusal is a
-`zuarchive_error` with a subclass, so callers can tell a limit from a
-malformed or encrypted archive.
+Every reader enforces the limits of
+[`archive_limits()`](https://pedrobtz.github.io/zuarchive/reference/archive_limits.md),
+and extraction refuses any member path that would land outside `exdir`.
+A refusal is a `zuarchive_error` with a subclass, so callers can tell a
+limit from a malformed or encrypted archive.
 
 ``` r
 
