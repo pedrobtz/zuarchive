@@ -50,6 +50,10 @@ of a complete member has exactly `chunk_size` bytes, so the bytes
 inflated after the last whole chunk and before the corrupt byte are not
 handed over.
 
+A Compound File stream is stored, not compressed, and has no CRC-32. Its
+whole sector chain is checked before the first chunk, so a broken stream
+raises an error with `delivered` 0 and `callback` is never called.
+
 An error raised by `callback` stops the stream and is passed on as it
 is; the archive is closed on the way out, so the handle can be read
 again at once.

@@ -49,7 +49,12 @@
 </div>
 <div class="section level2">
 <h2 id="current-state">Current state<a class="anchor" aria-label="anchor" href="#current-state"></a></h2>
-<p>Scaffolded 2026-12-02 with <code>create-pkg.sh</code>. Stage 1 (2026-12-02) added the handle: <code><a href="reference/archive_open.html">archive_open()</a></code>, <code><a href="reference/archive_format.html">archive_format()</a></code>, <code><a href="reference/archive_limits.html">archive_limits()</a></code> and the <code>zuarchive_error</code> conditions, with miniz linked from <code>libzukomp.a</code>. No archive is read yet. The roadmap in <a href=".agents/roadmap.html"><code>.agents/roadmap.md</code></a> takes it to v0.1.0.</p>
+<p>As of 2026-12-02, Stages 0 to 4 of <a href=".agents/roadmap.html"><code>.agents/roadmap.md</code></a> are built:</p>
+<ul><li>the handle: <code><a href="reference/archive_open.html">archive_open()</a></code>, <code><a href="reference/archive_format.html">archive_format()</a></code>, <code><a href="reference/archive_limits.html">archive_limits()</a></code> and the <code>zuarchive_error</code> conditions (Stage 1);</li>
+<li>ZIP read: <code><a href="reference/archive_list.html">archive_list()</a></code>, <code><a href="reference/archive_read.html">archive_read()</a></code>, <code><a href="reference/archive_stream.html">archive_stream()</a></code>, stored and DEFLATE, ZIP64, every limit (Stage 2);</li>
+<li>ZIP extract and write: <code><a href="reference/archive_extract.html">archive_extract()</a></code> with the path rules, <code><a href="reference/archive_write.html">archive_write()</a></code> reproducible to the byte (Stage 3);</li>
+<li>Compound File read: the same three readers on versions 3 and 4, streams by path from the root entry (Stage 4). <code><a href="reference/archive_extract.html">archive_extract()</a></code> refuses a Compound File with <code>_format</code> (design §5).</li>
+</ul><p>Not built yet: tar read and write (Stage 5; a tar handle is <code>_format</code>), the gzip, zstd and lz4 codecs (Stage 6), the C API and <code>libzuarchive.a</code> (Stage 7). The roadmap takes it on to v0.1.0.</p>
 </div>
 <div class="section level2">
 <h2 id="versions-and-dependents">Versions and dependents<a class="anchor" aria-label="anchor" href="#versions-and-dependents"></a></h2>
@@ -69,10 +74,23 @@
 <h2 id="architecture">Architecture<a class="anchor" aria-label="anchor" href="#architecture"></a></h2>
 <p>See <a href=".agents/design.html"><code>.agents/design.md</code></a> §4.</p>
 <ul><li>
-<code>src/core/</code>: the R-free core (no R headers): format detection, the limits struct, the handle struct, and the ZIP reader (<code>zuar_zip.c</code>, the only file that includes <code>miniz.h</code>). It reports through <code>zuar_status</code> codes and never prints or exits. <code>ctest/</code> builds it alone, against zukomp’s installed <code>libzukomp.a</code>; <code>tools/fuzz/zip.c</code> builds the reader under libFuzzer.</li>
+<code>src/core/</code>: the R-free core (no R headers). It reports through <code>zuar_status</code> codes and never prints or exits. Each file’s header comment says what it does and which specification sections it follows:
+<ul><li>
+<code>zuar_core.c</code>: detection, limits, the handle struct, shared types;</li>
 <li>
-<code>src/zuarchive.c</code>: the <code>.Call</code> glue, registered with <code>.fixes = "C_"</code> (R calls <code>C_zuarchive_*</code>). It returns status codes; <code>R/conditions.R</code> raises every condition through <code>zuarchive_abort(kind, message, ...)</code>.</li>
-<li>The ZIP readers (<code><a href="reference/archive_list.html">archive_list()</a></code>, <code><a href="reference/archive_read.html">archive_read()</a></code>, <code><a href="reference/archive_stream.html">archive_stream()</a></code>) open the archive and close it within each call, holding the <code>zuar_zip</code> under <code>R_UnwindProtect()</code>, so a callback error, an interrupt or a failed allocation frees it. Never allocate R memory while a <code>zuar_zip</code> is open outside that protection.</li>
+<code>zuar_zip.c</code>: the ZIP reader (with <code>zuar_zipw.c</code>, the only files that include <code>miniz.h</code>);</li>
+<li>
+<code>zuar_zipw.c</code>: the ZIP writer;</li>
+<li>
+<code>zuar_path.c</code>: the extraction path cleaner;</li>
+<li>
+<code>zuar_cfb.c</code>: the Compound File reader, adapted from <code>zuxlsx</code>’s <code>cfb.c</code>, needing nothing from miniz.</li>
+</ul></li>
+<li>
+<code>ctest/</code> builds the core alone, against zukomp’s installed <code>libzukomp.a</code>. <code>tools/fuzz/zip.c</code> and <code>tools/fuzz/cfb.c</code> build the two readers under libFuzzer; each harness’s oracle is in its header.</li>
+<li>
+<code>src/zuarchive.c</code>: the <code>.Call</code> glue, registered with <code>.fixes = "C_"</code> (R calls <code>C_zuarchive_*</code>). It returns status codes; <code>R/conditions.R</code> raises every condition through <code>zuarchive_abort(kind, message, ...)</code>, and <code>abort_status()</code> words them per format.</li>
+<li>The readers (<code><a href="reference/archive_list.html">archive_list()</a></code>, <code><a href="reference/archive_read.html">archive_read()</a></code>, <code><a href="reference/archive_stream.html">archive_stream()</a></code>) open the archive and close it within each call, holding the <code>zuar_zip</code> or <code>zuar_cfb</code> in one <code>zip_call</code> under <code>R_UnwindProtect()</code>, so a callback error, an interrupt or a failed allocation frees it. Never allocate R memory while either is open outside that protection. <code>reader_handle()</code> in <code>R/read.R</code> says which formats each reader takes.</li>
 <li>
 <code>configure</code> / <code>configure.win</code> resolve zukomp’s <code>lib${R_ARCH}/libzukomp.a</code> into <code>src/Makevars(.win)</code> from <code>src/Makevars.in</code>.</li>
 <li>The handle is an external pointer (tag <code>zuarchive_handle</code>) owning a <code>zuar_handle</code>; a raw handle keeps its vector in the protected slot, a path handle reopens its path per use. Readers call the internal <code>handle_check(z)</code> first: it raises for a released, restored or changed handle and returns the format code.</li>
@@ -86,13 +104,14 @@
 <li>
 <strong>Extraction never writes outside <code>exdir</code>.</strong> <code>..</code>, absolute paths, drive letters, NUL bytes, backslash separators, and links pointing out are refused (design §6).</li>
 <li>
-<strong>Every CFB sector number is checked before use</strong>, the rule <code>cfb.c</code> brings from <code>zuxlsx</code>.</li>
+<strong>Every CFB sector number is checked before use</strong>, the rule <code>cfb.c</code> brings from <code>zuxlsx</code>, and a stream’s whole chain before its first byte is handed over (<code>delivered</code> stays 0 on <code>_malformed</code>).</li>
 <li>
 <strong>Reproducible writes.</strong> The same inputs give the same bytes on every platform: no host-dependent extra fields, entries in the given order.</li>
 </ul></div>
 <div class="section level2">
 <h2 id="testing">Testing<a class="anchor" aria-label="anchor" href="#testing"></a></h2>
 <p>Fixtures in <code>tests/testthat/fixtures/</code> come from <code>tools/fixtures/make-fixtures.R</code>, and <code>PROVENANCE</code> says how each was made. Helpers live in <code>helper-zuarchive.R</code> (<code>fixture()</code>, <code>read_bytes()</code>, the specifications’ <code>magic</code> numbers, <code>source_root()</code>). <code>test-abi.R</code> and <code>test-ctest.R</code> need the source tree and are skipped on CRAN. Go’s <code>archive/zip</code> corpus lives in <code>fixtures/go/</code> (fetched by <code>tools/fixtures/fetch-go-corpus.sh</code>, expectations in <code>helper-gocorpus.R</code>), the hostile ZIPs in <code>fixtures/hostile/</code>; <code>helper-zipbuild.R</code> writes ZIPs field by field for tests that need one exact layout, and <code>test-zipbuild.R</code> checks it against <code>zip</code>.</p>
+<p>Compound Files: <code>helper-cfbbuild.R</code> writes them (<code>cfb_build()</code>, versions 3 and 4, nested storages, mini stream, DIFAT) and has the field accessors the hostile fixtures and tests use; <code>helper-cfb.R</code> holds the olefile oracle (<code>olefile_read()</code>, through <code>olefile-dump.py</code>), the hostile cases table and <code>expect_cfb_limit()</code>. <code>fixtures/cfb/</code> has the two trees and <code>zuxlsx</code>’s OLE2 files. The olefile comparison runs where <code>ZUARCHIVE_PYTHON</code> or <code>python3</code> imports olefile and is skipped otherwise; <code>ZUARCHIVE_SYSTEM_TOOLS=required</code> turns the skip into a failure, as for <code>unzip</code> and <code>bsdtar</code> in <code>test-zip-write.R</code>.</p>
 </div>
 <div class="section level2">
 <h2 id="continuous-integration">Continuous integration<a class="anchor" aria-label="anchor" href="#continuous-integration"></a></h2>
@@ -104,11 +123,11 @@
 <li>
 <code>gctorture.yaml</code>: <code>gctorture.yml</code>, the wide step under a 10-minute budget on pull requests, step 20 daily and on dispatch; a red scheduled run keeps a <code>gctorture</code> issue open.</li>
 <li>
-<code>coverage.yaml</code>: <code>coverage.yml</code> with <code>native: true</code>, running <code>tools/ci-run-tests.R</code> over the instrumented install.</li>
+<code>coverage.yaml</code>: <code>coverage.yml</code> with <code>native: true</code>, running <code>tools/ci-run-tests.R</code> over the instrumented install. It installs <code>unzip</code>, <code>libarchive-tools</code> and <code>python3-olefile</code> and sets <code>ZUARCHIVE_SYSTEM_TOOLS=required</code>, so it is the job where every external oracle must run.</li>
 <li>
 <code>assurance.yaml</code>: <code>assurance.yml</code> with <code>ungated-jobs: fail</code>, holding <code>.agents/assurance.md</code> and the package’s own workflows to the shared rules.</li>
 <li>
-<code>fuzz.yaml</code>: <code>fuzz.yml</code> over <code>tools/fuzz/zip.c</code> and <code>src/core/zuar_zip.c</code>, miniz compiled in from <code>pedrobtz/zukomp@0.2.0</code>, with a <code>reach-floor</code>; 30 seconds on pull requests, longer under <code>full-ci</code>, 30 minutes weekly (Sunday 03:17 UTC).</li>
+<code>fuzz.yaml</code>: two <code>fuzz.yml</code> jobs, one per harness (r-actions takes one per call): <code>tools/fuzz/zip.c</code> over <code>src/core/zuar_zip.c</code>, miniz compiled in from <code>pedrobtz/zukomp@0.2.0</code>, and <code>fuzz-cfb</code>, <code>tools/fuzz/cfb.c</code> over <code>src/core/zuar_cfb.c</code>. Each has a <code>reach-floor</code> and its own report job; 30 seconds on pull requests, longer under <code>full-ci</code>, 30 minutes weekly (Sunday 03:17 UTC). The seed corpus is <code>tests/testthat/fixtures/</code>.</li>
 <li>
 <code>alloc-failure.yaml</code>: <code>alloc-failure.yml</code> over <code>tools/alloc-exercise.R</code>, weekly (Sunday 04:37 UTC), on dispatch and on <code>full-ci</code> pull requests.</li>
 <li>

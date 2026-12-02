@@ -116,6 +116,9 @@ path or names a file; <code>members</code> is not a character vector without <co
 or repeated names.</p></li>
 <li><p><code>zuarchive_error_not_found</code>: a name in <code>members</code> is no member of the
 archive.</p></li>
+<li><p><code>zuarchive_error_format</code>: the archive is not a ZIP. Compound File
+stream names may hold control characters that some file systems
+cannot store, so this version reads them with <code><a href="archive_read.html">archive_read()</a></code> only.</p></li>
 </ul><p>A failure to create a directory or write a file raises <code>zuarchive_error</code>
 with no subclass. Each condition carries <code>member</code>, the member's name,
 where one member is at fault, and <code>written</code>, the paths written before

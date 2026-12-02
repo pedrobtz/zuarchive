@@ -60,6 +60,19 @@ in UTC (extended timestamp 0x5455, NTFS 0x000a, or the Unix fields
 0x000d and 0x5855), `mtime` comes from it instead: the last such field
 wins, as in Go's `archive/zip`.
 
+**Compound Files** ("OLE2": legacy `.doc`, `.xls`, `.ppt`, encrypted
+Office files) have one row per storage and stream, the root entry
+excepted. Each is named by its path from the root entry, its own name
+included and components joined by `/`, such as
+`"Root Entry/WordDocument"`. Storages come before what they hold, and
+each storage's children are in the order the format sorts them (by name
+length, then name). A storage is a `"directory"` of size 0; a stream is
+a `"file"`, `"stored"`, with `compressed` equal to `size`. `mtime` is
+`NA` where the entry records no time, and `encrypted` is always `FALSE`:
+an encrypted Office document is ordinary streams to the container. The
+same limits apply, but `max_ratio`; `max_name` counts the bytes of the
+whole UTF-8 path. Every sector chain the listing needs is checked first.
+
 ## Conditions
 
 Every refusal is an error of class `zuarchive_error` and a subclass:
@@ -69,16 +82,19 @@ Every refusal is an error of class `zuarchive_error` and a subclass:
 
 - `zuarchive_error_malformed`: the central directory is missing,
   truncated or inconsistent, or members overlap or point outside the
-  archive.
+  archive. For a Compound File: a bad header, a sector chain that loops
+  or leaves the file, a directory tree that reaches an entry twice, or a
+  stream declared larger than the file.
 
 - `zuarchive_error_encrypted`: the central directory itself is
   encrypted.
 
 - `zuarchive_error_format`: a feature zuarchive does not read, such as a
-  multi-disk archive; or a handle over a tar or Compound File archive,
-  which this version cannot list yet.
+  multi-disk archive; or a handle over a tar archive, which this version
+  cannot list yet.
 
-- `zuarchive_error_path`: a member name contains a NUL byte.
+- `zuarchive_error_path`: a member name contains a NUL byte; in a
+  Compound File, a name that is empty or contains `/`.
 
 - `zuarchive_error_not_found`: the handle's file has gone.
 

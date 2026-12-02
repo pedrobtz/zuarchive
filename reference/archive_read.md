@@ -47,6 +47,14 @@ member is read and checked before a value is returned.
 A name that more than one member carries is refused: ZIP readers
 disagree on which of them it means, so zuarchive reads none.
 
+In a Compound File, `name` is a stream's path as
+[`archive_list()`](https://pedrobtz.github.io/zuarchive/reference/archive_list.md)
+shows it, root entry first. A storage reads as `raw(0)`. The format
+compares names without regard to case, so two paths that differ only in
+the case of ASCII letters are one name, and reading either is refused.
+The stream's sector chain is checked whole before its first byte is
+read.
+
 ## Conditions
 
 Every refusal is an error of class `zuarchive_error` and a subclass.
@@ -60,7 +68,8 @@ and:
 
 - `zuarchive_error_malformed`: the member's data is corrupt, ends early,
   does not decode to the declared size, or lies outside its bounds; or
-  more than one member has that name.
+  more than one member has that name. For a Compound File, the stream's
+  sector chain is broken or shorter than its size.
 
 - `zuarchive_error_encrypted`: the member is encrypted.
 
@@ -69,6 +78,11 @@ and:
   not UTF-8 text; or `as` is neither `"raw"` nor `"text"`.
 
 - `zuarchive_error_limit`: `max_member` or `max_ratio` is exceeded.
+
+`archive_read()` and
+[`archive_stream()`](https://pedrobtz.github.io/zuarchive/reference/archive_stream.md)
+read ZIP and Compound File handles; a tar handle raises
+`zuarchive_error_format`.
 
 - `zuarchive_error_path`: `name` is not a single non-empty string.
 

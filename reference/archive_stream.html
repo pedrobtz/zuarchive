@@ -87,6 +87,10 @@ it never exceeds the size the archive declares. Every chunk but the last
 of a complete member has exactly <code>chunk_size</code> bytes, so the bytes inflated
 after the last whole chunk and before the corrupt byte are not handed
 over.</p>
+<p>A Compound File stream is stored, not compressed, and has no CRC-32. Its
+whole sector chain is checked before the first chunk, so a broken
+stream raises an error with <code>delivered</code> 0 and <code>callback</code> is never
+called.</p>
 <p>An error raised by <code>callback</code> stops the stream and is passed on as it
 is; the archive is closed on the way out, so the handle can be read
 again at once.</p>

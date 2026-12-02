@@ -138,6 +138,6 @@ archive_write(out, file.path(src, c("hello.txt", "data.csv")),
   mtime = file.mtime(file.path(src, c("hello.txt", "data.csv"))))
 archive_list(archive_open(out))
 #>             name size compressed  method               mtime type encrypted
-#> 1 docs/hello.txt   16         21 deflate 2026-12-02 20:13:18 file     FALSE
-#> 2  docs/data.csv    8         13 deflate 2026-12-02 20:13:18 file     FALSE
+#> 1 docs/hello.txt   16         21 deflate 2026-12-02 21:10:28 file     FALSE
+#> 2  docs/data.csv    8         13 deflate 2026-12-02 21:10:28 file     FALSE
 ```

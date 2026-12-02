@@ -87,6 +87,12 @@ and:
 - `zuarchive_error_not_found`: a name in `members` is no member of the
   archive.
 
+- `zuarchive_error_format`: the archive is not a ZIP. Compound File
+  stream names may hold control characters that some file systems cannot
+  store, so this version reads them with
+  [`archive_read()`](https://pedrobtz.github.io/zuarchive/reference/archive_read.md)
+  only.
+
 A failure to create a directory or write a file raises `zuarchive_error`
 with no subclass. Each condition carries `member`, the member's name,
 where one member is at fault, and `written`, the paths written before

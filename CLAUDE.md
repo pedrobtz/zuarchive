@@ -32,15 +32,33 @@ design decides.
 
 ## Current state
 
-Scaffolded 2026-12-02 with `create-pkg.sh`. Stage 1 (2026-12-02) added
-the handle:
-[`archive_open()`](https://pedrobtz.github.io/zuarchive/reference/archive_open.md),
-[`archive_format()`](https://pedrobtz.github.io/zuarchive/reference/archive_format.md),
-[`archive_limits()`](https://pedrobtz.github.io/zuarchive/reference/archive_limits.md)
-and the `zuarchive_error` conditions, with miniz linked from
-`libzukomp.a`. No archive is read yet. The roadmap in
+As of 2026-12-02, Stages 0 to 4 of
 [`.agents/roadmap.md`](https://pedrobtz.github.io/zuarchive/.agents/roadmap.md)
-takes it to v0.1.0.
+are built:
+
+- the handle:
+  [`archive_open()`](https://pedrobtz.github.io/zuarchive/reference/archive_open.md),
+  [`archive_format()`](https://pedrobtz.github.io/zuarchive/reference/archive_format.md),
+  [`archive_limits()`](https://pedrobtz.github.io/zuarchive/reference/archive_limits.md)
+  and the `zuarchive_error` conditions (Stage 1);
+- ZIP read:
+  [`archive_list()`](https://pedrobtz.github.io/zuarchive/reference/archive_list.md),
+  [`archive_read()`](https://pedrobtz.github.io/zuarchive/reference/archive_read.md),
+  [`archive_stream()`](https://pedrobtz.github.io/zuarchive/reference/archive_stream.md),
+  stored and DEFLATE, ZIP64, every limit (Stage 2);
+- ZIP extract and write:
+  [`archive_extract()`](https://pedrobtz.github.io/zuarchive/reference/archive_extract.md)
+  with the path rules,
+  [`archive_write()`](https://pedrobtz.github.io/zuarchive/reference/archive_write.md)
+  reproducible to the byte (Stage 3);
+- Compound File read: the same three readers on versions 3 and 4,
+  streams by path from the root entry (Stage 4).
+  [`archive_extract()`](https://pedrobtz.github.io/zuarchive/reference/archive_extract.md)
+  refuses a Compound File with `_format` (design §5).
+
+Not built yet: tar read and write (Stage 5; a tar handle is `_format`),
+the gzip, zstd and lz4 codecs (Stage 6), the C API and `libzuarchive.a`
+(Stage 7). The roadmap takes it on to v0.1.0.
 
 ## Versions and dependents
 
@@ -73,23 +91,32 @@ See
 [`.agents/design.md`](https://pedrobtz.github.io/zuarchive/.agents/design.md)
 §4.
 
-- `src/core/`: the R-free core (no R headers): format detection, the
-  limits struct, the handle struct, and the ZIP reader (`zuar_zip.c`,
-  the only file that includes `miniz.h`). It reports through
-  `zuar_status` codes and never prints or exits. `ctest/` builds it
-  alone, against zukomp’s installed `libzukomp.a`; `tools/fuzz/zip.c`
-  builds the reader under libFuzzer.
+- `src/core/`: the R-free core (no R headers). It reports through
+  `zuar_status` codes and never prints or exits. Each file’s header
+  comment says what it does and which specification sections it follows:
+  - `zuar_core.c`: detection, limits, the handle struct, shared types;
+  - `zuar_zip.c`: the ZIP reader (with `zuar_zipw.c`, the only files
+    that include `miniz.h`);
+  - `zuar_zipw.c`: the ZIP writer;
+  - `zuar_path.c`: the extraction path cleaner;
+  - `zuar_cfb.c`: the Compound File reader, adapted from `zuxlsx`’s
+    `cfb.c`, needing nothing from miniz.
+- `ctest/` builds the core alone, against zukomp’s installed
+  `libzukomp.a`. `tools/fuzz/zip.c` and `tools/fuzz/cfb.c` build the two
+  readers under libFuzzer; each harness’s oracle is in its header.
 - `src/zuarchive.c`: the `.Call` glue, registered with `.fixes = "C_"`
   (R calls `C_zuarchive_*`). It returns status codes; `R/conditions.R`
-  raises every condition through `zuarchive_abort(kind, message, ...)`.
-- The ZIP readers
+  raises every condition through `zuarchive_abort(kind, message, ...)`,
+  and `abort_status()` words them per format.
+- The readers
   ([`archive_list()`](https://pedrobtz.github.io/zuarchive/reference/archive_list.md),
   [`archive_read()`](https://pedrobtz.github.io/zuarchive/reference/archive_read.md),
   [`archive_stream()`](https://pedrobtz.github.io/zuarchive/reference/archive_stream.md))
   open the archive and close it within each call, holding the `zuar_zip`
-  under `R_UnwindProtect()`, so a callback error, an interrupt or a
-  failed allocation frees it. Never allocate R memory while a `zuar_zip`
-  is open outside that protection.
+  or `zuar_cfb` in one `zip_call` under `R_UnwindProtect()`, so a
+  callback error, an interrupt or a failed allocation frees it. Never
+  allocate R memory while either is open outside that protection.
+  `reader_handle()` in `R/read.R` says which formats each reader takes.
 - `configure` / `configure.win` resolve zukomp’s
   `lib${R_ARCH}/libzukomp.a` into `src/Makevars(.win)` from
   `src/Makevars.in`.
@@ -113,7 +140,8 @@ See
   drive letters, NUL bytes, backslash separators, and links pointing out
   are refused (design §6).
 - **Every CFB sector number is checked before use**, the rule `cfb.c`
-  brings from `zuxlsx`.
+  brings from `zuxlsx`, and a stream’s whole chain before its first byte
+  is handed over (`delivered` stays 0 on `_malformed`).
 - **Reproducible writes.** The same inputs give the same bytes on every
   platform: no host-dependent extra fields, entries in the given order.
 
@@ -129,6 +157,16 @@ the specifications’ `magic` numbers, `source_root()`). `test-abi.R` and
 `helper-gocorpus.R`), the hostile ZIPs in `fixtures/hostile/`;
 `helper-zipbuild.R` writes ZIPs field by field for tests that need one
 exact layout, and `test-zipbuild.R` checks it against `zip`.
+
+Compound Files: `helper-cfbbuild.R` writes them (`cfb_build()`, versions
+3 and 4, nested storages, mini stream, DIFAT) and has the field
+accessors the hostile fixtures and tests use; `helper-cfb.R` holds the
+olefile oracle (`olefile_read()`, through `olefile-dump.py`), the
+hostile cases table and `expect_cfb_limit()`. `fixtures/cfb/` has the
+two trees and `zuxlsx`’s OLE2 files. The olefile comparison runs where
+`ZUARCHIVE_PYTHON` or `python3` imports olefile and is skipped
+otherwise; `ZUARCHIVE_SYSTEM_TOOLS=required` turns the skip into a
+failure, as for `unzip` and `bsdtar` in `test-zip-write.R`.
 
 ## Continuous integration
 
@@ -146,14 +184,20 @@ write-token callers pinned to the commit of `v1.48.1`):
   budget on pull requests, step 20 daily and on dispatch; a red
   scheduled run keeps a `gctorture` issue open.
 - `coverage.yaml`: `coverage.yml` with `native: true`, running
-  `tools/ci-run-tests.R` over the instrumented install.
+  `tools/ci-run-tests.R` over the instrumented install. It installs
+  `unzip`, `libarchive-tools` and `python3-olefile` and sets
+  `ZUARCHIVE_SYSTEM_TOOLS=required`, so it is the job where every
+  external oracle must run.
 - `assurance.yaml`: `assurance.yml` with `ungated-jobs: fail`, holding
   `.agents/assurance.md` and the package’s own workflows to the shared
   rules.
-- `fuzz.yaml`: `fuzz.yml` over `tools/fuzz/zip.c` and
-  `src/core/zuar_zip.c`, miniz compiled in from `pedrobtz/zukomp@0.2.0`,
-  with a `reach-floor`; 30 seconds on pull requests, longer under
-  `full-ci`, 30 minutes weekly (Sunday 03:17 UTC).
+- `fuzz.yaml`: two `fuzz.yml` jobs, one per harness (r-actions takes one
+  per call): `tools/fuzz/zip.c` over `src/core/zuar_zip.c`, miniz
+  compiled in from `pedrobtz/zukomp@0.2.0`, and `fuzz-cfb`,
+  `tools/fuzz/cfb.c` over `src/core/zuar_cfb.c`. Each has a
+  `reach-floor` and its own report job; 30 seconds on pull requests,
+  longer under `full-ci`, 30 minutes weekly (Sunday 03:17 UTC). The seed
+  corpus is `tests/testthat/fixtures/`.
 - `alloc-failure.yaml`: `alloc-failure.yml` over
   `tools/alloc-exercise.R`, weekly (Sunday 04:37 UTC), on dispatch and
   on `full-ci` pull requests.
