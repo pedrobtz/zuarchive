@@ -38,6 +38,8 @@
 <ul><li>Initial CRAN submission.</li>
 <li>
 <code><a href="../reference/archive_open.html">archive_open()</a></code> opens a ZIP, tar or Compound File archive from a path or a raw vector and returns a handle; <code><a href="../reference/archive_format.html">archive_format()</a></code> names the format from the bytes’ magic numbers; <code><a href="../reference/archive_limits.html">archive_limits()</a></code> sets the limits the readers will enforce. Refusals are conditions of class <code>zuarchive_error</code> with the subclasses <code>zuarchive_error_format</code>, <code>_path</code>, <code>_not_found</code> and <code>_limit</code>.</li>
+<li>
+<code><a href="../reference/archive_list.html">archive_list()</a></code> lists a ZIP’s members (name, sizes, method, modification time, type, encryption); <code><a href="../reference/archive_read.html">archive_read()</a></code> returns one member as a raw vector or as UTF-8 text; <code><a href="../reference/archive_stream.html">archive_stream()</a></code> hands a member to a callback in chunks. Stored and DEFLATE members are read, ZIP64 included, with every CRC-32 checked and every <code><a href="../reference/archive_limits.html">archive_limits()</a></code> limit enforced before anything is inflated. Encrypted members raise <code>zuarchive_error_encrypted</code>, other compression methods <code>zuarchive_error_format</code>, corrupt archives <code>zuarchive_error_malformed</code> and a CRC mismatch <code>zuarchive_error_crc</code>.</li>
 <li>miniz is linked statically from zukomp’s <code>libzukomp.a</code> (<code>LinkingTo: zukomp (&gt;= 0.2.0)</code>); zukomp is not loaded at run time.</li>
 </ul></div>
   </main></div>

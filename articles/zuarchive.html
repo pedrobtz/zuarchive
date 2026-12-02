@@ -85,8 +85,8 @@ a time, as raw bytes or as text, without extracting anything to
 disk.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/archive_open.html">archive_open</a></span><span class="op">(</span><span class="va">zipfile</span><span class="op">)</span></span>
-<span><span class="fu">archive_list</span><span class="op">(</span><span class="va">z</span><span class="op">)</span></span>
-<span><span class="fu">archive_read</span><span class="op">(</span><span class="va">z</span>, <span class="st">"hello.txt"</span>, as <span class="op">=</span> <span class="st">"text"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/archive_list.html">archive_list</a></span><span class="op">(</span><span class="va">z</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/archive_read.html">archive_read</a></span><span class="op">(</span><span class="va">z</span>, <span class="st">"hello.txt"</span>, as <span class="op">=</span> <span class="st">"text"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="the-format-comes-from-the-bytes">The format comes from the bytes<a class="anchor" aria-label="anchor" href="#the-format-comes-from-the-bytes"></a>
@@ -110,7 +110,7 @@ archive.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">small</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/archive_open.html">archive_open</a></span><span class="op">(</span><span class="va">zipfile</span>, limits <span class="op">=</span> <span class="fu"><a href="../reference/archive_limits.html">archive_limits</a></span><span class="op">(</span>max_member <span class="op">=</span> <span class="fl">8</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span></span>
-<span>  <span class="fu">archive_read</span><span class="op">(</span><span class="va">small</span>, <span class="st">"data.csv"</span><span class="op">)</span>,</span>
+<span>  <span class="fu"><a href="../reference/archive_read.html">archive_read</a></span><span class="op">(</span><span class="va">small</span>, <span class="st">"data.csv"</span><span class="op">)</span>,</span>
 <span>  zuarchive_error_limit <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">e</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu">archive_extract</span><span class="op">(</span><span class="va">zipfile</span>, exdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>

@@ -31,8 +31,14 @@ library(zuarchive)
   : Detect the format of an archive
 - [`archive_limits()`](https://pedrobtz.github.io/zuarchive/reference/archive_limits.md)
   : Limits for reading hostile archives
+- [`archive_list()`](https://pedrobtz.github.io/zuarchive/reference/archive_list.md)
+  : List the members of an archive
 - [`archive_open()`](https://pedrobtz.github.io/zuarchive/reference/archive_open.md)
   : Open an archive
+- [`archive_read()`](https://pedrobtz.github.io/zuarchive/reference/archive_read.md)
+  : Read one member of an archive
+- [`archive_stream()`](https://pedrobtz.github.io/zuarchive/reference/archive_stream.md)
+  : Read one member of an archive in chunks
 
 # Articles
 

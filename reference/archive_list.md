@@ -1,0 +1,101 @@
+# List the members of an archive
+
+`archive_list()` returns one row per member of the archive, in the order
+of the archive's central directory, duplicates included.
+
+## Usage
+
+``` r
+archive_list(z)
+```
+
+## Arguments
+
+- z:
+
+  A handle from
+  [`archive_open()`](https://pedrobtz.github.io/zuarchive/reference/archive_open.md).
+
+## Value
+
+A data frame with one row per member and the columns:
+
+- `name`: the member name, in UTF-8.
+
+- `size`: the uncompressed size in bytes, as the archive declares it.
+
+- `compressed`: the compressed size in bytes.
+
+- `method`: the compression method: `"stored"`, `"deflate"`, or the name
+  of one zuarchive cannot read (`"deflate64"`, `"bzip2"`, `"lzma"`,
+  `"zstd"`, `"xz"`, `"ppmd"`, `"aes"`), or `"method <n>"` for any other.
+
+- `mtime`: the modification time, a `POSIXct` in UTC.
+
+- `type`: `"file"`, `"directory"` or `"symlink"`.
+
+- `encrypted`: `TRUE` for a member encrypted with ZipCrypto, strong
+  encryption or WinZip AES.
+
+## Details
+
+Before listing, the whole central directory is checked against the
+handle's
+[`archive_limits()`](https://pedrobtz.github.io/zuarchive/reference/archive_limits.md):
+more members than `max_entries`, a name longer than `max_name` bytes, or
+declared sizes adding up to more than `max_total` refuse the archive, as
+do members that lie outside the bytes before the central directory or
+overlap one another. Nothing is inflated.
+
+**Names** are returned in UTF-8. A name that is well-formed UTF-8 is
+read as UTF-8, whether or not the archive sets the UTF-8 flag; any other
+name is read as IBM code page 437, the encoding the ZIP specification
+gives names without the flag.
+
+**Times.** A ZIP member's MS-DOS date and time carry no time zone. They
+are read as UTC, so `mtime` is the same in every session whatever its
+time zone, and shows the clock time the writer stored when printed in
+UTC. When the member carries one of the extra fields that record a time
+in UTC (extended timestamp 0x5455, NTFS 0x000a, or the Unix fields
+0x000d and 0x5855), `mtime` comes from it instead: the last such field
+wins, as in Go's `archive/zip`.
+
+## Conditions
+
+Every refusal is an error of class `zuarchive_error` and a subclass:
+
+- `zuarchive_error_limit`: a limit is exceeded; the condition's `limit`
+  field names it.
+
+- `zuarchive_error_malformed`: the central directory is missing,
+  truncated or inconsistent, or members overlap or point outside the
+  archive.
+
+- `zuarchive_error_encrypted`: the central directory itself is
+  encrypted.
+
+- `zuarchive_error_format`: a feature zuarchive does not read, such as a
+  multi-disk archive; or a handle over a tar or Compound File archive,
+  which this version cannot list yet.
+
+- `zuarchive_error_path`: a member name contains a NUL byte.
+
+- `zuarchive_error_not_found`: the handle's file has gone.
+
+`z` that is not a handle, or a handle that is not open, raises
+`zuarchive_error`.
+
+## See also
+
+[`archive_read()`](https://pedrobtz.github.io/zuarchive/reference/archive_read.md),
+[`archive_stream()`](https://pedrobtz.github.io/zuarchive/reference/archive_stream.md),
+[`archive_open()`](https://pedrobtz.github.io/zuarchive/reference/archive_open.md)
+
+## Examples
+
+``` r
+z <- archive_open(system.file("extdata", "hello.zip", package = "zuarchive"))
+archive_list(z)
+#>        name size compressed method      mtime type encrypted
+#> 1 hello.txt    5          5 stored 1980-01-01 file     FALSE
+```

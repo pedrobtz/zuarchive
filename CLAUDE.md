@@ -74,12 +74,22 @@ See
 §4.
 
 - `src/core/`: the R-free core (no R headers): format detection, the
-  limits struct, the handle struct. It reports through `zuar_status`
-  codes and never prints or exits. `ctest/` builds it alone.
+  limits struct, the handle struct, and the ZIP reader (`zuar_zip.c`,
+  the only file that includes `miniz.h`). It reports through
+  `zuar_status` codes and never prints or exits. `ctest/` builds it
+  alone, against zukomp’s installed `libzukomp.a`; `tools/fuzz/zip.c`
+  builds the reader under libFuzzer.
 - `src/zuarchive.c`: the `.Call` glue, registered with `.fixes = "C_"`
   (R calls `C_zuarchive_*`). It returns status codes; `R/conditions.R`
   raises every condition through `zuarchive_abort(kind, message, ...)`.
-- `src/zuar_miniz.c`: the only file that includes `miniz.h`.
+- The ZIP readers
+  ([`archive_list()`](https://pedrobtz.github.io/zuarchive/reference/archive_list.md),
+  [`archive_read()`](https://pedrobtz.github.io/zuarchive/reference/archive_read.md),
+  [`archive_stream()`](https://pedrobtz.github.io/zuarchive/reference/archive_stream.md))
+  open the archive and close it within each call, holding the `zuar_zip`
+  under `R_UnwindProtect()`, so a callback error, an interrupt or a
+  failed allocation frees it. Never allocate R memory while a `zuar_zip`
+  is open outside that protection.
 - `configure` / `configure.win` resolve zukomp’s
   `lib${R_ARCH}/libzukomp.a` into `src/Makevars(.win)` from
   `src/Makevars.in`.
@@ -113,9 +123,12 @@ Fixtures in `tests/testthat/fixtures/` come from
 `tools/fixtures/make-fixtures.R`, and `PROVENANCE` says how each was
 made. Helpers live in `helper-zuarchive.R` (`fixture()`, `read_bytes()`,
 the specifications’ `magic` numbers, `source_root()`). `test-abi.R` and
-`test-ctest.R` need the source tree and are skipped on CRAN. Design §7
-plans the corpora, differential reads and `zufuzz` harnesses still to
-come.
+`test-ctest.R` need the source tree and are skipped on CRAN. Go’s
+`archive/zip` corpus lives in `fixtures/go/` (fetched by
+`tools/fixtures/fetch-go-corpus.sh`, expectations in
+`helper-gocorpus.R`), the hostile ZIPs in `fixtures/hostile/`;
+`helper-zipbuild.R` writes ZIPs field by field for tests that need one
+exact layout, and `test-zipbuild.R` checks it against `zip`.
 
 ## Continuous integration
 
@@ -137,6 +150,13 @@ write-token callers pinned to the commit of `v1.48.1`):
 - `assurance.yaml`: `assurance.yml` with `ungated-jobs: fail`, holding
   `.agents/assurance.md` and the package’s own workflows to the shared
   rules.
+- `fuzz.yaml`: `fuzz.yml` over `tools/fuzz/zip.c` and
+  `src/core/zuar_zip.c`, miniz compiled in from `pedrobtz/zukomp@0.2.0`,
+  with a `reach-floor`; 30 seconds on pull requests, longer under
+  `full-ci`, 30 minutes weekly (Sunday 03:17 UTC).
+- `alloc-failure.yaml`: `alloc-failure.yml` over
+  `tools/alloc-exercise.R`, weekly (Sunday 04:37 UTC), on dispatch and
+  on `full-ci` pull requests.
 - `cran-release.yaml`: `cran-release.yml`.
 - `pkgdown.yaml`: the scaffold’s own site build.
 

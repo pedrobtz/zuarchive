@@ -26,3 +26,8 @@ Useful links:
 Authors:
 
 - Pedro Baltazar <pedrobtz@gmail.com> \[copyright holder\]
+
+Other contributors:
+
+- The Go Authors (ZIP test files in tests/testthat/fixtures/go)
+  \[copyright holder\]

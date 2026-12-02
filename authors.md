@@ -4,6 +4,9 @@
 
 - **Pedro Baltazar**. Author, maintainer, copyright holder.
 
+- **The Go Authors**. Copyright holder.  
+  ZIP test files in tests/testthat/fixtures/go
+
 ## Citation
 
 Source:
