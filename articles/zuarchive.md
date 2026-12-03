@@ -69,7 +69,7 @@ tryCatch(
   archive_read(small, "data.csv"),
   zuarchive_error_limit = function(e) conditionMessage(e)
 )
-#> [1] "Refusing member \"data.csv\" of \"/tmp/RtmpQze6Ez/demo.zip\": it exceeds `max_member` (uncompressed bytes of one member). See archive_limits()."
+#> [1] "Refusing member \"data.csv\" of \"/tmp/RtmpU4pbu4/demo.zip\": it exceeds `max_member` (uncompressed bytes of one member). See archive_limits()."
 archive_extract(zipfile, exdir = tempfile())
 ```
 

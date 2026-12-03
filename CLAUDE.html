@@ -49,14 +49,15 @@
 </div>
 <div class="section level2">
 <h2 id="current-state">Current state<a class="anchor" aria-label="anchor" href="#current-state"></a></h2>
-<p>As of 2026-12-03, Stages 0 to 6 of <a href=".agents/roadmap.html"><code>.agents/roadmap.md</code></a> are built:</p>
+<p>As of 2026-12-03, Stages 0 to 7 of <a href=".agents/roadmap.html"><code>.agents/roadmap.md</code></a> are built:</p>
 <ul><li>the handle: <code><a href="reference/archive_open.html">archive_open()</a></code>, <code><a href="reference/archive_format.html">archive_format()</a></code>, <code><a href="reference/archive_limits.html">archive_limits()</a></code> and the <code>zuarchive_error</code> conditions (Stage 1);</li>
 <li>ZIP read: <code><a href="reference/archive_list.html">archive_list()</a></code>, <code><a href="reference/archive_read.html">archive_read()</a></code>, <code><a href="reference/archive_stream.html">archive_stream()</a></code>, stored and DEFLATE, ZIP64, every limit (Stage 2);</li>
 <li>ZIP extract and write: <code><a href="reference/archive_extract.html">archive_extract()</a></code> with the path rules, <code><a href="reference/archive_write.html">archive_write()</a></code> reproducible to the byte (Stage 3);</li>
 <li>Compound File read: the same three readers on versions 3 and 4, streams by path from the root entry (Stage 4). <code><a href="reference/archive_extract.html">archive_extract()</a></code> refuses a Compound File with <code>_format</code> (design §5);</li>
 <li>tar read and write: ustar, pax and GNU read by all four readers, <code>archive_write(format = "tar")</code>, <code>archive_extract(links = )</code> for ZIP and tar links (Stage 5);</li>
-<li>codecs from zukomp: a tar inside gzip, zstd or lz4, detected from the bytes and read by all four readers, and ZIP method 93 (Zstandard), through <code>zukomp_static_api()</code> (<code>src/core/zuar_codec.c</code>); bzip2, xz and compress stay <code>_format</code> (Stage 6).</li>
-</ul><p>Not built yet: the C API and <code>libzuarchive.a</code> (Stage 7). The roadmap takes it on to v0.1.0.</p>
+<li>codecs from zukomp: a tar inside gzip, zstd or lz4, detected from the bytes and read by all four readers, and ZIP method 93 (Zstandard), through <code>zukomp_static_api()</code> (<code>src/core/zuar_codec.c</code>); bzip2, xz and compress stay <code>_format</code> (Stage 6);</li>
+<li>the C interface: <code>inst/include/zuarchive.h</code> (<code>zuar_archive_*()</code> and the <code>zuarchive_api_v1</code> table), <code>libzuarchive.a</code> installed under <code>lib${R_ARCH}</code>, and the <code>zuarchive_get_api</code> callable that <code>zuarchive-r.h</code> resolves (Stage 7, design §5 and §7).</li>
+</ul><p>Not built yet: zuxlsx on zuarchive (Stage 8). The roadmap takes it on to v0.1.0.</p>
 </div>
 <div class="section level2">
 <h2 id="versions-and-dependents">Versions and dependents<a class="anchor" aria-label="anchor" href="#versions-and-dependents"></a></h2>
@@ -69,7 +70,9 @@
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="va">ZUARCHIVE_TEST_SEED</span><span class="op">=&lt;</span>n<span class="op">&gt;</span> Rscript <span class="ex">tools/ci-run-tests.R</span> <span class="co"># replay a shuffled order</span></span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">make</span> <span class="at">-C</span> ctest                                        <span class="co"># the R-free core's C tests</span></span>
 <span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">sh</span> tools/check-symbols.sh src/zuarchive.so src/<span class="pp">*</span>.o src/core/<span class="pp">*</span>.o  <span class="co"># exports, banned symbols</span></span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="ex">Rscript</span> tools/fixtures/make-fixtures.R               <span class="co"># rewrite tests/testthat/fixtures</span></span></code></pre></div>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">sh</span> tools/check-symbols.sh <span class="at">--archive</span> src/libzuarchive.a  <span class="co"># the archive's prefixes, no R</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="fu">sh</span> tools/check-linking.sh                            <span class="co"># a consumer links libzuarchive.a (every OS in CI)</span></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="ex">Rscript</span> tools/fixtures/make-fixtures.R               <span class="co"># rewrite tests/testthat/fixtures</span></span></code></pre></div>
 <p><code>tools/ci-run-tests.R</code> runs the installed package’s tests in its namespace, shuffled, with the seed printed; <code>tests/testthat.R</code> shuffles the same way under <code>R CMD check</code>. Test helpers therefore live in <code>helper-*.R</code>, never at file scope between <code>test_that()</code> calls.</p>
 </div>
 <div class="section level2">
@@ -92,10 +95,14 @@
 <li>
 <code>zuar_tarw.c</code>: the tar writer;</li>
 <li>
-<code>zuar_cfb.c</code>: the Compound File reader, adapted from <code>zuxlsx</code>’s <code>cfb.c</code>, needing nothing from miniz.</li>
+<code>zuar_cfb.c</code>: the Compound File reader, adapted from <code>zuxlsx</code>’s <code>cfb.c</code>, needing nothing from miniz;</li>
+<li>
+<code>zuar_api.c</code>: the C interface over the three readers, its const table <code>zuarchive_static_api()</code> and <code>zuarchive_get_api()</code>.</li>
 </ul></li>
 <li>
-<code>ctest/</code> builds the core alone, against zukomp’s installed <code>libzukomp.a</code>. <code>tools/fuzz/zip.c</code>, <code>cfb.c</code> and <code>tar.c</code> build the three readers under libFuzzer; each harness’s oracle is in its header. The ZIP and tar harnesses compile zukomp’s codecs from its source (<code>src/archive/*.c</code>) at the commit <code>fuzz.yaml</code> pins.</li>
+<code>inst/include/zuarchive.h</code>: the public C99 header, which also defines <code>zuar_status</code>, <code>zuar_format</code>, <code>zuar_entry_type</code> and <code>zuar_sink</code> for the core (<code>zuar_core.h</code> includes it by a relative path); <code>inst/include/zuarchive-r.h</code> adds <code>zuarchive_api()</code> through <code>R_GetCCallable()</code>. <code>src/Makevars.in</code> archives the core’s objects (not <code>zuarchive.o</code>, not zukomp’s) into <code>libzuarchive.a</code>, and <code>src/install.libs.R</code> installs it to <code>lib${R_ARCH}</code>; a consumer links it and then <code>libzukomp.a</code> (design §7). <code>tools/zuarchivelink/</code> is such a consumer, driven by <code>tools/check-linking.sh</code> (and <code>tools/check-linking.R</code>, its byte comparison with <code><a href="reference/archive_read.html">archive_read()</a></code>), which <code>tools/ci/platform.sh</code> runs on macOS, Windows and Ubuntu under <code>platforms.yaml</code>. <code>C_zuarchive_capi_*</code> in <code>src/zuarchive.c</code> are test probes driving the registered table (<code>test-capi.R</code>).</li>
+<li>
+<code>ctest/</code> builds the core alone, against zukomp’s installed <code>libzukomp.a</code>; <code>ctest/test_capi.c</code> includes <code>zuarchive.h</code> alone and tests the C interface’s refusals and lifecycle. <code>tools/fuzz/zip.c</code>, <code>cfb.c</code> and <code>tar.c</code> build the three readers under libFuzzer; each harness’s oracle is in its header. The ZIP and tar harnesses compile zukomp’s codecs from its source (<code>src/archive/*.c</code>) at the commit <code>fuzz.yaml</code> pins.</li>
 <li>
 <code>src/zuarchive.c</code>: the <code>.Call</code> glue, registered with <code>.fixes = "C_"</code> (R calls <code>C_zuarchive_*</code>). It returns status codes; <code>R/conditions.R</code> raises every condition through <code>zuarchive_abort(kind, message, ...)</code>, and <code>abort_status()</code> words them per format.</li>
 <li>The readers (<code><a href="reference/archive_list.html">archive_list()</a></code>, <code><a href="reference/archive_read.html">archive_read()</a></code>, <code><a href="reference/archive_stream.html">archive_stream()</a></code>) open the archive and close it within each call, holding the <code>zuar_zip</code>, <code>zuar_cfb</code> or <code>zuar_tar</code> in one <code>zip_call</code> under <code>R_UnwindProtect()</code>, so a callback error, an interrupt or a failed allocation frees it. Never allocate R memory while either is open outside that protection. <code>reader_handle()</code> in <code>R/read.R</code> says which formats each reader takes.</li>
@@ -106,6 +113,8 @@
 <div class="section level2">
 <h2 id="invariants-that-are-easy-to-break">Invariants that are easy to break<a class="anchor" aria-label="anchor" href="#invariants-that-are-easy-to-break"></a></h2>
 <ul><li>
+<strong>Only <code>zuar_</code> and <code>zuarchive_</code> globals in <code>libzuarchive.a</code></strong>, none needing R, and every core object compiled with <code>$(C_VISIBILITY)</code>, so a consumer’s shared object exports none of them (<code>tools/check-symbols.sh --archive</code>, <code>--package</code>).</li>
+<li>
 <strong>No <code>Imports</code></strong> (design D5). Linking consumers must never load the R package.</li>
 <li>
 <strong>One miniz, and none of it exported.</strong> miniz and the codecs come from <code>zukomp</code>’s <code>libzukomp.a</code> (design D1, D6); never vendor a second copy. Build with the defines the archive was built with (<code>MINIZ_NO_ZLIB_COMPATIBLE_NAMES</code>), or the declarations will not match it. An exported <code>mz_</code> symbol from <code>zuarchive.so</code>, or from a consumer linking <code>libzuarchive.a</code>, can bind to another package’s miniz.</li>
@@ -139,10 +148,12 @@
 <li>
 <code>alloc-failure.yaml</code>: <code>alloc-failure.yml</code> over <code>tools/alloc-exercise.R</code>, weekly (Sunday 04:37 UTC), on dispatch and on <code>full-ci</code> pull requests.</li>
 <li>
+<code>platforms.yaml</code>: <code>platforms.yml</code>, one job each on macOS, Windows and Ubuntu running <code>tools/ci/platform.sh</code> (today <code>tools/check-linking.sh</code>, the C interface’s linking test), at both profiles.</li>
+<li>
 <code>cran-release.yaml</code>: <code>cran-release.yml</code>.</li>
 <li>
 <code>pkgdown.yaml</code>: the scaffold’s own site build.</li>
-</ul><p>The weekly slot is Saturday 15:00 UTC (R-CMD-check :07, native-checks :27, coverage :47, assurance :57).</p>
+</ul><p>The weekly slot is Saturday 15:00 UTC (R-CMD-check :07, native-checks :27, platforms :37, coverage :47, assurance :57).</p>
 </div>
 </div>
 
