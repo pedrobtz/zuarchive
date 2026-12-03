@@ -129,7 +129,7 @@
 <li>
 <code>native-checks.yaml</code>: <code>sanitizers.yml</code> (UBSan; ASan containers under the full profile), <code>valgrind.yml</code>, <code>lto.yml</code>, <code>rchk.yml</code>, <code>analyzers.yml</code>, <code>cran-special.yml</code>.</li>
 <li>
-<code>gctorture.yaml</code>: <code>gctorture.yml</code>, the wide step under a 10-minute budget on pull requests, step 20 daily and on dispatch; a red scheduled run keeps a <code>gctorture</code> issue open.</li>
+<code>gctorture.yaml</code>: <code>gctorture.yml</code>, the wide step under a 10-minute budget on pull requests, step 100 daily and on dispatch (step 20 needs over four hours); a red scheduled run keeps a <code>gctorture</code> issue open.</li>
 <li>
 <code>coverage.yaml</code>: <code>coverage.yml</code> with <code>native: true</code>, running <code>tools/ci-run-tests.R</code> over the instrumented install. It installs <code>unzip</code>, <code>libarchive-tools</code> and <code>python3-olefile</code> and sets <code>ZUARCHIVE_SYSTEM_TOOLS=required</code>, so it is the job where every external oracle must run.</li>
 <li>
