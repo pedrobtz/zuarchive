@@ -70,10 +70,11 @@
 <div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="ex">R</span> CMD INSTALL . <span class="kw">&amp;&amp;</span> <span class="ex">Rscript</span> tools/ci-run-tests.R      <span class="co"># the suite as CI runs it</span></span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="va">ZUARCHIVE_TEST_SEED</span><span class="op">=&lt;</span>n<span class="op">&gt;</span> Rscript <span class="ex">tools/ci-run-tests.R</span> <span class="co"># replay a shuffled order</span></span>
 <span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">make</span> <span class="at">-C</span> ctest                                        <span class="co"># the R-free core's C tests</span></span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">sh</span> tools/check-symbols.sh src/zuarchive.so src/<span class="pp">*</span>.o src/core/<span class="pp">*</span>.o  <span class="co"># exports, banned symbols</span></span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">sh</span> tools/check-symbols.sh <span class="at">--archive</span> src/libzuarchive.a  <span class="co"># the archive's prefixes, no R</span></span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="fu">sh</span> tools/check-linking.sh                            <span class="co"># a consumer links libzuarchive.a (every OS in CI)</span></span>
-<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="ex">Rscript</span> tools/fixtures/make-fixtures.R               <span class="co"># rewrite tests/testthat/fixtures</span></span></code></pre></div>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">make</span> <span class="at">-C</span> ctest mutation                               <span class="co"># both C suites in one binary, as mutation.yaml builds it</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">sh</span> tools/check-symbols.sh src/zuarchive.so src/<span class="pp">*</span>.o src/core/<span class="pp">*</span>.o  <span class="co"># exports, banned symbols</span></span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a><span class="fu">sh</span> tools/check-symbols.sh <span class="at">--archive</span> src/libzuarchive.a  <span class="co"># the archive's prefixes, no R</span></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a><span class="fu">sh</span> tools/check-linking.sh                            <span class="co"># a consumer links libzuarchive.a (every OS in CI)</span></span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a><span class="ex">Rscript</span> tools/fixtures/make-fixtures.R               <span class="co"># rewrite tests/testthat/fixtures</span></span></code></pre></div>
 <p><code>tools/ci-run-tests.R</code> runs the installed package’s tests in its namespace, shuffled, with the seed printed; <code>tests/testthat.R</code> shuffles the same way under <code>R CMD check</code>. Test helpers therefore live in <code>helper-*.R</code>, never at file scope between <code>test_that()</code> calls.</p>
 </div>
 <div class="section level2">
@@ -155,10 +156,12 @@
 <li>
 <code>revdep.yaml</code>: <code>revdep.yml</code>, building each consumer in <code>tools/revdep/consumers.txt</code> (today zuxlsx’s <code>zuarchive-backend</code>) against this checkout and running its suite; on pull requests that touch what a consumer compiles or links (<code>inst/include/</code>, <code>src/core/</code>, the build, <code>DESCRIPTION</code>), honouring the CI labels, weekly (Saturday 15:17 UTC) and on dispatch.</li>
 <li>
+<code>mutation.yaml</code>: <code>mutation.yml</code> (Mull) over all of <code>src/core/</code>, against <code>ctest/mutation-build/zuar_mutation</code> (<code>make -C ctest mutation</code>, both C suites in one binary, <code>ctest/mutation_main.c</code>), zukomp installed from source at fuzz.yaml’s commit; weekly, on dispatch, and on pull requests that touch <code>ctest/Makefile</code>, <code>ctest/mutation_main.c</code> or the workflow. About 2100 mutants in under ten minutes. Reported, never gated: the survivors are read, and the R suite is the oracle for most of them (#43).</li>
+<li>
 <code>cran-release.yaml</code>: <code>cran-release.yml</code>.</li>
 <li>
 <code>pkgdown.yaml</code>: the scaffold’s own site build.</li>
-</ul><p>The weekly slot is Saturday 15:00 UTC (R-CMD-check :07, native-checks :27, revdep :17, platforms :37, coverage :47, assurance :57).</p>
+</ul><p>The weekly slot is Saturday 15:00 UTC (R-CMD-check :07, mutation :12, native-checks :27, revdep :17, platforms :37, coverage :47, assurance :57).</p>
 </div>
 </div>
 
