@@ -50,27 +50,51 @@ detected from its content, never from the file name.
 bytes <- readBin(zipfile, "raw", file.size(zipfile))
 archive_format(bytes)
 #> [1] "zip"
-# Open: Should archive_open() accept a connection, or only paths and raw?
-z2 <- archive_open(bytes)
+archive_read(archive_open(bytes), "data.csv", as = "text")
+#> [1] "x,y\n1,2\n"
 ```
 
 ## Hostile input is bounded and classed
 
 Every reader enforces the limits of
-[`archive_limits()`](https://pedrobtz.github.io/zuarchive/reference/archive_limits.md),
-and extraction refuses any member path that would land outside `exdir`.
-A refusal is a `zuarchive_error` with a subclass, so callers can tell a
-limit from a malformed or encrypted archive.
+[`archive_limits()`](https://pedrobtz.github.io/zuarchive/reference/archive_limits.md).
+Here a handle on the same bytes allows members of at most 4 bytes, and
+`data.csv` holds 8, so reading it is refused before any byte is
+inflated:
 
 ``` r
 
-small <- archive_open(zipfile, limits = archive_limits(max_member = 4))
+small <- archive_open(bytes, limits = archive_limits(max_member = 4))
+archive_read(small, "data.csv")
+#> Error in `archive_read()`:
+#> ! Refusing member "data.csv" of the archive: it exceeds `max_member` (uncompressed bytes of one member). See archive_limits().
+```
+
+A refusal is a `zuarchive_error` with a subclass, so a caller can tell a
+limit from a malformed or encrypted archive:
+
+``` r
+
 tryCatch(
   archive_read(small, "data.csv"),
-  zuarchive_error_limit = function(e) conditionMessage(e)
+  zuarchive_error_limit = function(e) class(e)
 )
-#> [1] "Refusing member \"data.csv\" of \"/tmp/Rtmp1ODvrW/demo.zip\": it exceeds `max_member` (uncompressed bytes of one member). See archive_limits()."
-archive_extract(zipfile, exdir = tempfile())
+#> [1] "zuarchive_error_limit" "zuarchive_error"       "error"                
+#> [4] "condition"
+```
+
+[`archive_extract()`](https://pedrobtz.github.io/zuarchive/reference/archive_extract.md)
+writes the members under `exdir`, after checking that no member path
+would land outside it. It returns the paths it wrote, invisibly:
+
+``` r
+
+exdir <- tempfile()
+written <- archive_extract(zipfile, exdir = exdir)
+basename(written)
+#> [1] "hello.txt" "data.csv"
+readLines(file.path(exdir, "hello.txt"))
+#> [1] "Hello, archive."
 ```
 
 ## The same inputs give the same bytes
@@ -83,7 +107,6 @@ identical archives on every platform.
 files <- file.path(src, c("hello.txt", "data.csv"))
 a <- tempfile(fileext = ".zip")
 b <- tempfile(fileext = ".zip")
-# Open: Should ZIP write offer zstd (method 93)? Few readers support it.
 archive_write(a, files, format = "zip", mtime = "fixed", compression = "deflate")
 archive_write(b, files, format = "zip", mtime = "fixed", compression = "deflate")
 identical(readBin(a, "raw", file.size(a)), readBin(b, "raw", file.size(b)))
@@ -129,5 +152,13 @@ archive_read(archive_open(tgz), "hello.txt", as = "text")
 
 ## Where next
 
-Every function is listed in the [reference
-index](https://pedrobtz.github.io/zuarchive/reference/index.html).
+- [`archive_limits()`](https://pedrobtz.github.io/zuarchive/reference/archive_limits.html)
+  lists each limit, its default and what it counts.
+- [`archive_extract()`](https://pedrobtz.github.io/zuarchive/reference/archive_extract.html)
+  gives the path rules and how links are handled.
+- [`archive_list()`](https://pedrobtz.github.io/zuarchive/reference/archive_list.html)
+  says how each format’s members are named, Compound File streams
+  included.
+- The [reference
+  index](https://pedrobtz.github.io/zuarchive/reference/index.html)
+  lists every function.

@@ -3,9 +3,13 @@
 Every reader treats its input as hostile. `archive_limits()` collects
 the bounds it enforces, for
 [`archive_open()`](https://pedrobtz.github.io/zuarchive/reference/archive_open.md)
-to attach to a handle. Stage 1 of the roadmap validates the values; the
-readers that enforce them arrive with ZIP, tar and Compound File
-reading.
+to attach to a handle; the readers
+([`archive_list()`](https://pedrobtz.github.io/zuarchive/reference/archive_list.md),
+[`archive_read()`](https://pedrobtz.github.io/zuarchive/reference/archive_read.md),
+[`archive_stream()`](https://pedrobtz.github.io/zuarchive/reference/archive_stream.md)
+and
+[`archive_extract()`](https://pedrobtz.github.io/zuarchive/reference/archive_extract.md))
+check every member against them before handing over its bytes.
 
 ## Usage
 

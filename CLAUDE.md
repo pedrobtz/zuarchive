@@ -235,8 +235,10 @@ write-token callers pinned to the commit of `v1.48.1`):
 
 - `R-CMD-check.yaml`: `r-cmd-check.yml`, quick on pull requests, full on
   the weekly schedule, on dispatch and under `full-ci`; the full profile
-  adds a Windows R-devel runner to the shared four. It sets
-  `NOT_CRAN=true`, so `test-abi.R`’s symbol checks run on its legs.
+  adds a Windows R-devel runner to the shared four, and the `nosuggests`
+  and `nold` jobs (CRAN’s NOSUGGESTS and NOLD flavors;
+  `tests/testthat.R` skips the suite without testthat and withr). It
+  sets `NOT_CRAN=true`, so `test-abi.R`’s symbol checks run on its legs.
 - `native-checks.yaml`: `sanitizers.yml` (UBSan; ASan containers under
   the full profile), `valgrind.yml`, `lto.yml`, `rchk.yml`,
   `analyzers.yml`, `cran-special.yml`.
