@@ -49,19 +49,20 @@
 </div>
 <div class="section level2">
 <h2 id="current-state">Current state<a class="anchor" aria-label="anchor" href="#current-state"></a></h2>
-<p>As of 2026-12-03, Stages 0 to 7 of <a href=".agents/roadmap.html"><code>.agents/roadmap.md</code></a> are built:</p>
+<p>As of 2026-12-03, Stages 0 to 8 of <a href=".agents/roadmap.html"><code>.agents/roadmap.md</code></a> are built:</p>
 <ul><li>the handle: <code><a href="reference/archive_open.html">archive_open()</a></code>, <code><a href="reference/archive_format.html">archive_format()</a></code>, <code><a href="reference/archive_limits.html">archive_limits()</a></code> and the <code>zuarchive_error</code> conditions (Stage 1);</li>
 <li>ZIP read: <code><a href="reference/archive_list.html">archive_list()</a></code>, <code><a href="reference/archive_read.html">archive_read()</a></code>, <code><a href="reference/archive_stream.html">archive_stream()</a></code>, stored and DEFLATE, ZIP64, every limit (Stage 2);</li>
 <li>ZIP extract and write: <code><a href="reference/archive_extract.html">archive_extract()</a></code> with the path rules, <code><a href="reference/archive_write.html">archive_write()</a></code> reproducible to the byte (Stage 3);</li>
 <li>Compound File read: the same three readers on versions 3 and 4, streams by path from the root entry (Stage 4). <code><a href="reference/archive_extract.html">archive_extract()</a></code> refuses a Compound File with <code>_format</code> (design §5);</li>
 <li>tar read and write: ustar, pax and GNU read by all four readers, <code>archive_write(format = "tar")</code>, <code>archive_extract(links = )</code> for ZIP and tar links (Stage 5);</li>
 <li>codecs from zukomp: a tar inside gzip, zstd or lz4, detected from the bytes and read by all four readers, and ZIP method 93 (Zstandard), through <code>zukomp_static_api()</code> (<code>src/core/zuar_codec.c</code>); bzip2, xz and compress stay <code>_format</code> (Stage 6);</li>
-<li>the C interface: <code>inst/include/zuarchive.h</code> (<code>zuar_archive_*()</code> and the <code>zuarchive_api_v1</code> table), <code>libzuarchive.a</code> installed under <code>lib${R_ARCH}</code>, and the <code>zuarchive_get_api</code> callable that <code>zuarchive-r.h</code> resolves (Stage 7, design §5 and §7).</li>
-</ul><p>Not built yet: zuxlsx on zuarchive (Stage 8). The roadmap takes it on to v0.1.0.</p>
+<li>the C interface: <code>inst/include/zuarchive.h</code> (<code>zuar_archive_*()</code> and the <code>zuarchive_api_v1</code> table), <code>libzuarchive.a</code> installed under <code>lib${R_ARCH}</code>, and the <code>zuarchive_get_api</code> callable that <code>zuarchive-r.h</code> resolves (Stage 7, design §5 and §7);</li>
+<li>zuxlsx on zuarchive: a pull reader in the C interface (<code>zuar_archive_member_open()</code>, <code>zuar_member_read()</code>, <code>zuar_member_close()</code>, appended to <code>zuarchive_api_v1</code>), over a resumable ZIP member decoder that <code>zuar_zip_stream()</code> now loops over; zuxlsx’s <code>zuarchive-backend</code> branch reads ZIP and Compound Files through it, and <code>revdep.yaml</code> checks that branch against this checkout (Stage 8, design §5).</li>
+</ul><p>Not built yet: Stages 9 to 12 (assurance, full CI, readiness, review), which take it on to v0.1.0.</p>
 </div>
 <div class="section level2">
 <h2 id="versions-and-dependents">Versions and dependents<a class="anchor" aria-label="anchor" href="#versions-and-dependents"></a></h2>
-<p><code>v0.1.0</code> issue: created by <code>pkg-roadmap</code>. Sibling packages that will depend on this one before CRAN does: <code>zuxlsx</code> (links <code>libzuarchive.a</code> for ZIP and CFB, design §9 stage 7); later <code>anydoc</code>, <code>zufmi</code>, <code>zuxbrl</code>, <code>zak</code> and <code>dastash</code>. <code>zukomp</code> stops shipping the miniz archive APIs only after <code>zuxlsx</code> has moved on CRAN.</p>
+<p><code>v0.1.0</code> issue: created by <code>pkg-roadmap</code>. Sibling packages that will depend on this one before CRAN does: <code>zuxlsx</code> (links <code>libzuarchive.a</code> for ZIP and CFB, pulling worksheet members through <code>zuar_member_read()</code>; its branch <code>zuarchive-backend</code> and draft pull request stay open until zuarchive is on CRAN, and <code>tools/revdep/consumers.txt</code> names that branch until then); later <code>anydoc</code>, <code>zufmi</code>, <code>zuxbrl</code>, <code>zak</code> and <code>dastash</code>. <code>zukomp</code> stops shipping the miniz archive APIs only after <code>zuxlsx</code> has moved on CRAN.</p>
 </div>
 <div class="section level2">
 <h2 id="commands">Commands<a class="anchor" aria-label="anchor" href="#commands"></a></h2>
@@ -119,6 +120,8 @@
 <li>
 <strong>One miniz, and none of it exported.</strong> miniz and the codecs come from <code>zukomp</code>’s <code>libzukomp.a</code> (design D1, D6); never vendor a second copy. Build with the defines the archive was built with (<code>MINIZ_NO_ZLIB_COMPATIBLE_NAMES</code>), or the declarations will not match it. An exported <code>mz_</code> symbol from <code>zuarchive.so</code>, or from a consumer linking <code>libzuarchive.a</code>, can bind to another package’s miniz.</li>
 <li>
+<strong>One path rule in the core</strong> (<code>src/core/zuar_fs.h</code>, design §5): open, create, make and remove through <code>zuar_fopen()</code> and <code>zuar_path.c</code>’s helpers, never <code>fopen()</code> or <code>mkdir()</code> directly. On Windows a path is UTF-8 and goes through the wide functions; elsewhere the bytes go unchanged. The R glue passes paths through <code>core_path()</code>.</li>
+<li>
 <strong>Extraction never writes outside <code>exdir</code>.</strong> <code>..</code>, absolute paths, drive letters, NUL bytes, backslash separators, and links pointing out are refused (design §6).</li>
 <li>
 <strong>Every CFB sector number is checked before use</strong>, the rule <code>cfb.c</code> brings from <code>zuxlsx</code>, and a stream’s whole chain before its first byte is handed over (<code>delivered</code> stays 0 on <code>_malformed</code>).</li>
@@ -150,10 +153,12 @@
 <li>
 <code>platforms.yaml</code>: <code>platforms.yml</code>, one job each on macOS, Windows and Ubuntu running <code>tools/ci/platform.sh</code> (today <code>tools/check-linking.sh</code>, the C interface’s linking test), at both profiles.</li>
 <li>
+<code>revdep.yaml</code>: <code>revdep.yml</code>, building each consumer in <code>tools/revdep/consumers.txt</code> (today zuxlsx’s <code>zuarchive-backend</code>) against this checkout and running its suite; on pull requests that touch what a consumer compiles or links (<code>inst/include/</code>, <code>src/core/</code>, the build, <code>DESCRIPTION</code>), honouring the CI labels, weekly (Saturday 15:17 UTC) and on dispatch.</li>
+<li>
 <code>cran-release.yaml</code>: <code>cran-release.yml</code>.</li>
 <li>
 <code>pkgdown.yaml</code>: the scaffold’s own site build.</li>
-</ul><p>The weekly slot is Saturday 15:00 UTC (R-CMD-check :07, native-checks :27, platforms :37, coverage :47, assurance :57).</p>
+</ul><p>The weekly slot is Saturday 15:00 UTC (R-CMD-check :07, native-checks :27, revdep :17, platforms :37, coverage :47, assurance :57).</p>
 </div>
 </div>
 
