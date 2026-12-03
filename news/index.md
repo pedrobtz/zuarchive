@@ -70,10 +70,26 @@
   `type` gains `"hardlink"` and `"other"`, and pax times keep their
   fraction of a second. GNU sparse files are listed but not read, and
   devices and FIFOs are not read or extracted
-  (`zuarchive_error_format`); a compressed tar (`.tar.gz` and the like)
-  is refused with `zuarchive_error_format` for now.
-  `archive_write(format = "tar")` writes POSIX ustar, with a pax header
-  for a name over 100 bytes or not ASCII, reproducible to the byte.
+  (`zuarchive_error_format`). `archive_write(format = "tar")` writes
+  POSIX ustar, with a pax header for a name over 100 bytes or not ASCII,
+  reproducible to the byte.
+- A tar compressed with gzip, zstd or lz4 (`.tar.gz`, `.tgz`,
+  `.tar.zst`, `.tar.lz4`) is read by
+  [`archive_list()`](https://pedrobtz.github.io/zuarchive/reference/archive_list.md),
+  [`archive_read()`](https://pedrobtz.github.io/zuarchive/reference/archive_read.md),
+  [`archive_stream()`](https://pedrobtz.github.io/zuarchive/reference/archive_stream.md)
+  and
+  [`archive_extract()`](https://pedrobtz.github.io/zuarchive/reference/archive_extract.md)
+  as the plain tar would be, the compression found from the bytes;
+  [`archive_format()`](https://pedrobtz.github.io/zuarchive/reference/archive_format.md)
+  says `"tar"`. The whole stream is decoded and checked before anything
+  is read, in constant memory: a stream that is corrupt, cut short or
+  followed by other bytes raises `zuarchive_error_malformed`, one whose
+  checksum fails `zuarchive_error_crc`. Concatenated gzip members and
+  zstd or lz4 frames read as one stream. `max_total` also bounds the
+  bytes the stream decodes to and `max_ratio` those over the file’s.
+  bzip2, xz and compress stay `zuarchive_error_format`.
+- ZIP members compressed with Zstandard (method 93) are read.
 - [`archive_extract()`](https://pedrobtz.github.io/zuarchive/reference/archive_extract.md)
   gains `links = FALSE`. By default every symbolic or hard link member,
   ZIP or tar, is refused with `zuarchive_error_path`. With
@@ -88,5 +104,6 @@
   `zuarchive_error_format`.
 - miniz is linked statically from zukomp’s `libzukomp.a`
   (`LinkingTo: zukomp (>= 0.2.0)`); zukomp is not loaded at run time.
-  The ZIP writer needs zukomp’s development version
+  The ZIP writer and the gzip, zstd and lz4 codecs
+  (`zukomp_static_api()`) need zukomp’s development version
   (`Remotes: pedrobtz/zukomp`), which `configure` checks for.

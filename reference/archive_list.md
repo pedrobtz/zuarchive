@@ -26,9 +26,9 @@ A data frame with one row per member and the columns:
 
 - `compressed`: the compressed size in bytes.
 
-- `method`: the compression method: `"stored"`, `"deflate"`, or the name
-  of one zuarchive cannot read (`"deflate64"`, `"bzip2"`, `"lzma"`,
-  `"zstd"`, `"xz"`, `"ppmd"`, `"aes"`), `"sparse"` for a GNU sparse tar
+- `method`: the compression method: `"stored"`, `"deflate"`, `"zstd"`,
+  or the name of one zuarchive cannot read (`"deflate64"`, `"bzip2"`,
+  `"lzma"`, `"xz"`, `"ppmd"`, `"aes"`), `"sparse"` for a GNU sparse tar
   member, or `"method <n>"` for any other.
 
 - `mtime`: the modification time, a `POSIXct` in UTC.
@@ -76,18 +76,28 @@ an encrypted Office document is ordinary streams to the container. The
 same limits apply, but `max_ratio`; `max_name` counts the bytes of the
 whole UTF-8 path. Every sector chain the listing needs is checked first.
 
-**tar** archives (ustar, pax, GNU and older formats; not compressed: a
-`.tar.gz` and the like are refused) have one row per member, in the
-order of the archive. Every header is read and checked first, as Go's
-`archive/tar` reads one, and every member's data must lie inside the
-input. A pax `path` record or a GNU long name gives the name; a name
-that is not well-formed UTF-8 is read as ISO 8859-1. `mtime` keeps the
-fraction of a second a pax record carries. Directories and links have
-size 0; a symbolic or hard link's target is not listed. A GNU sparse
-file is listed with its expanded size and method `"sparse"`, and is not
-read. Devices, FIFOs and other special members are of type `"other"`.
-Global pax headers are checked but are not members. The same limits
-apply, but `max_ratio`: `max_total` counts the members' sizes.
+**tar** archives (ustar, pax, GNU and older formats, plain or compressed
+with gzip, zstd or lz4) have one row per member, in the order of the
+archive. Every header is read and checked first, as Go's `archive/tar`
+reads one, and every member's data must lie inside the input. A pax
+`path` record or a GNU long name gives the name; a name that is not
+well-formed UTF-8 is read as ISO 8859-1. `mtime` keeps the fraction of a
+second a pax record carries. Directories and links have size 0; a
+symbolic or hard link's target is not listed. A GNU sparse file is
+listed with its expanded size and method `"sparse"`, and is not read.
+Devices, FIFOs and other special members are of type `"other"`. Global
+pax headers are checked but are not members. The same limits apply, but
+`max_ratio`: `max_total` counts the members' sizes.
+
+A tar compressed with gzip, zstd or lz4 (detected from its bytes:
+`.tar.gz`, `.tgz`, `.tar.zst`, `.tar.lz4`) lists exactly as the plain
+tar would, members `"stored"`. The whole stream is decoded and checked
+first, so a stream that is corrupt, cut short or followed by other bytes
+is refused before anything is listed; gzip members and zstd or lz4
+frames that follow one another are one stream. Here `max_total` also
+bounds every byte the stream decodes to (the tar's headers and padding
+included), and `max_ratio` those bytes over the compressed file's.
+bzip2, xz and compress are not read.
 
 ## Conditions
 
@@ -103,14 +113,18 @@ Every refusal is an error of class `zuarchive_error` and a subclass:
   stream declared larger than the file. For tar: a header whose checksum
   or numbers are wrong, a pax record that lies about its length, a
   member cut short by the end of the input, an end marker followed by
-  more headers, or a pax or GNU long-name record with no member after
-  it.
+  more headers, a pax or GNU long-name record with no member after it,
+  or a gzip, zstd or lz4 stream that is corrupt, cut short or followed
+  by other bytes.
+
+- `zuarchive_error_crc`: a compressed tar's stream does not match its
+  own checksum (gzip's CRC-32, a zstd or lz4 content checksum).
 
 - `zuarchive_error_encrypted`: the central directory itself is
   encrypted.
 
 - `zuarchive_error_format`: a feature zuarchive does not read, such as a
-  multi-disk archive, or a compressed tar archive.
+  multi-disk archive, or a tar compressed with bzip2, xz or compress.
 
 - `zuarchive_error_path`: a member name contains a NUL byte (in a tar
   archive, a pax path or link target with one); in a Compound File, a

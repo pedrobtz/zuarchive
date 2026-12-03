@@ -118,7 +118,7 @@ archive.</p>
 <span>  <span class="fu"><a href="../reference/archive_read.html">archive_read</a></span><span class="op">(</span><span class="va">small</span>, <span class="st">"data.csv"</span><span class="op">)</span>,</span>
 <span>  zuarchive_error_limit <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">e</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "Refusing member \"data.csv\" of \"/tmp/RtmpJ2yU7u/demo.zip\": it exceeds `max_member` (uncompressed bytes of one member). See archive_limits()."</span></span>
+<span><span class="co">#&gt; [1] "Refusing member \"data.csv\" of \"/tmp/RtmpME3om3/demo.zip\": it exceeds `max_member` (uncompressed bytes of one member). See archive_limits()."</span></span>
 <span><span class="fu"><a href="../reference/archive_extract.html">archive_extract</a></span><span class="op">(</span><span class="va">zipfile</span>, exdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -153,6 +153,19 @@ functions read it. Links in an archive are refused on extraction unless
 <span><span class="co">#&gt; 2  data.csv    8 file</span></span>
 <span><span class="fu"><a href="../reference/archive_read.html">archive_read</a></span><span class="op">(</span><span class="va">t</span>, <span class="st">"data.csv"</span>, as <span class="op">=</span> <span class="st">"text"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] "x,y\n1,2\n"</span></span></code></pre></div>
+<p>A tar compressed with gzip, zstd or lz4 (<code>.tar.gz</code>,
+<code>.tar.zst</code>, <code>.tar.lz4</code>) reads the same way: the
+compression is found from the bytes, and <code><a href="../reference/archive_format.html">archive_format()</a></code>
+names the tar inside it.</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">tgz</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".tar.gz"</span><span class="op">)</span></span>
+<span><span class="va">con</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/connections.html" class="external-link">gzfile</a></span><span class="op">(</span><span class="va">tgz</span>, <span class="st">"wb"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/readBin.html" class="external-link">writeBin</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readBin.html" class="external-link">readBin</a></span><span class="op">(</span><span class="va">tarfile</span>, <span class="st">"raw"</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.info.html" class="external-link">file.size</a></span><span class="op">(</span><span class="va">tarfile</span><span class="op">)</span><span class="op">)</span>, <span class="va">con</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/connections.html" class="external-link">close</a></span><span class="op">(</span><span class="va">con</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/archive_format.html">archive_format</a></span><span class="op">(</span><span class="va">tgz</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "tar"</span></span>
+<span><span class="fu"><a href="../reference/archive_read.html">archive_read</a></span><span class="op">(</span><span class="fu"><a href="../reference/archive_open.html">archive_open</a></span><span class="op">(</span><span class="va">tgz</span><span class="op">)</span>, <span class="st">"hello.txt"</span>, as <span class="op">=</span> <span class="st">"text"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "Hello, archive.\n"</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="where-next">Where next<a class="anchor" aria-label="anchor" href="#where-next"></a>

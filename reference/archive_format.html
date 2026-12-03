@@ -76,6 +76,12 @@ a member name, which may be any bytes. A ZIP archive with data before its
 first member, such as a self-extracting one, and a tar archive older than
 POSIX ustar are not detected; <code><a href="archive_open.html">archive_open()</a></code> opens them when given
 <code>format</code>.</p>
+<p>Bytes with none of those magic numbers that start with gzip's (<code>1F 8B</code>,
+RFC 1952), zstd's (<code>28 B5 2F FD</code>, RFC 8878) or an LZ4 frame's
+(<code>04 22 4D 18</code>) are decoded until they yield 512 bytes, and those are
+looked at for tar's magic number: a <code>.tar.gz</code>, <code>.tar.zst</code> or <code>.tar.lz4</code>
+is <code>"tar"</code>. Nothing else is read inside a compression, so a gzip of a
+ZIP archive is <code>NA</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="conditions">Conditions<a class="anchor" aria-label="anchor" href="#conditions"></a></h2>

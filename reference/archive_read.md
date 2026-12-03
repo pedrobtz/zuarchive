@@ -78,9 +78,9 @@ and:
 - `zuarchive_error_encrypted`: the member is encrypted.
 
 - `zuarchive_error_format`: the member is compressed with a method other
-  than stored or DEFLATE (zstd among them), is a sparse or special tar
-  member, or, for `as = "text"`, is not UTF-8 text; or `as` is neither
-  `"raw"` nor `"text"`.
+  than stored, DEFLATE or Zstandard (method 93), is a sparse or special
+  tar member, or, for `as = "text"`, is not UTF-8 text; or `as` is
+  neither `"raw"` nor `"text"`.
 
 - `zuarchive_error_limit`: `max_member` or `max_ratio` is exceeded.
 

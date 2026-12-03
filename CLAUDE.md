@@ -32,7 +32,7 @@ design decides.
 
 ## Current state
 
-As of 2026-12-02, Stages 0 to 5 of
+As of 2026-12-03, Stages 0 to 6 of
 [`.agents/roadmap.md`](https://pedrobtz.github.io/zuarchive/.agents/roadmap.md)
 are built:
 
@@ -57,11 +57,14 @@ are built:
   refuses a Compound File with `_format` (design §5);
 - tar read and write: ustar, pax and GNU read by all four readers,
   `archive_write(format = "tar")`, `archive_extract(links = )` for ZIP
-  and tar links; a compressed tar is `_format` (Stage 5).
+  and tar links (Stage 5);
+- codecs from zukomp: a tar inside gzip, zstd or lz4, detected from the
+  bytes and read by all four readers, and ZIP method 93 (Zstandard),
+  through `zukomp_static_api()` (`src/core/zuar_codec.c`); bzip2, xz and
+  compress stay `_format` (Stage 6).
 
-Not built yet: the gzip, zstd and lz4 codecs, outer compression of tar
-included (Stage 6), the C API and `libzuarchive.a` (Stage 7). The
-roadmap takes it on to v0.1.0.
+Not built yet: the C API and `libzuarchive.a` (Stage 7). The roadmap
+takes it on to v0.1.0.
 
 ## Versions and dependents
 
@@ -100,6 +103,9 @@ See
   - `zuar_core.c`: detection, limits, the handle struct, shared types;
   - `zuar_zip.c`: the ZIP reader (with `zuar_zipw.c`, the only files
     that include `miniz.h`);
+  - `zuar_codec.c`: the forward-only decoded stream over zukomp’s codecs
+    (the only file that includes `zukomp.h`), which the tar reader reads
+    gzip, zstd and lz4 through and the ZIP reader method 93;
   - `zuar_zipw.c`: the ZIP writer;
   - `zuar_path.c`: the extraction path cleaner, link target resolution
     (`zuar_link_resolve()`) and the file system helpers;
@@ -109,7 +115,9 @@ See
     `cfb.c`, needing nothing from miniz.
 - `ctest/` builds the core alone, against zukomp’s installed
   `libzukomp.a`. `tools/fuzz/zip.c`, `cfb.c` and `tar.c` build the three
-  readers under libFuzzer; each harness’s oracle is in its header.
+  readers under libFuzzer; each harness’s oracle is in its header. The
+  ZIP and tar harnesses compile zukomp’s codecs from its source
+  (`src/archive/*.c`) at the commit `fuzz.yaml` pins.
 - `src/zuarchive.c`: the `.Call` glue, registered with `.fixes = "C_"`
   (R calls `C_zuarchive_*`). It returns status codes; `R/conditions.R`
   raises every condition through `zuarchive_abort(kind, message, ...)`,
@@ -126,7 +134,8 @@ See
   formats each reader takes.
 - `configure` / `configure.win` resolve zukomp’s
   `lib${R_ARCH}/libzukomp.a` into `src/Makevars(.win)` from
-  `src/Makevars.in`.
+  `src/Makevars.in`, and check the archive carries the ZIP writer and
+  `zukomp_static_api()`.
 - The handle is an external pointer (tag `zuarchive_handle`) owning a
   `zuar_handle`; a raw handle keeps its vector in the protected slot, a
   path handle reopens its path per use. Readers call the internal

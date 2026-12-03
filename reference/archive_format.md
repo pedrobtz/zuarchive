@@ -44,6 +44,13 @@ than POSIX ustar are not detected;
 [`archive_open()`](https://pedrobtz.github.io/zuarchive/reference/archive_open.md)
 opens them when given `format`.
 
+Bytes with none of those magic numbers that start with gzip's (`1F 8B`,
+RFC 1952), zstd's (`28 B5 2F FD`, RFC 8878) or an LZ4 frame's
+(`04 22 4D 18`) are decoded until they yield 512 bytes, and those are
+looked at for tar's magic number: a `.tar.gz`, `.tar.zst` or `.tar.lz4`
+is `"tar"`. Nothing else is read inside a compression, so a gzip of a
+ZIP archive is `NA`.
+
 ## Conditions
 
 `zuarchive_error_path` when `x` is none of the three, is `NA` or empty,

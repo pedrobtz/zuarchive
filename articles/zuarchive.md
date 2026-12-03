@@ -69,7 +69,7 @@ tryCatch(
   archive_read(small, "data.csv"),
   zuarchive_error_limit = function(e) conditionMessage(e)
 )
-#> [1] "Refusing member \"data.csv\" of \"/tmp/RtmpJ2yU7u/demo.zip\": it exceeds `max_member` (uncompressed bytes of one member). See archive_limits()."
+#> [1] "Refusing member \"data.csv\" of \"/tmp/RtmpME3om3/demo.zip\": it exceeds `max_member` (uncompressed bytes of one member). See archive_limits()."
 archive_extract(zipfile, exdir = tempfile())
 ```
 
@@ -107,6 +107,24 @@ archive_list(t)[, c("name", "size", "type")]
 #> 2  data.csv    8 file
 archive_read(t, "data.csv", as = "text")
 #> [1] "x,y\n1,2\n"
+```
+
+A tar compressed with gzip, zstd or lz4 (`.tar.gz`, `.tar.zst`,
+`.tar.lz4`) reads the same way: the compression is found from the bytes,
+and
+[`archive_format()`](https://pedrobtz.github.io/zuarchive/reference/archive_format.md)
+names the tar inside it.
+
+``` r
+
+tgz <- tempfile(fileext = ".tar.gz")
+con <- gzfile(tgz, "wb")
+writeBin(readBin(tarfile, "raw", file.size(tarfile)), con)
+close(con)
+archive_format(tgz)
+#> [1] "tar"
+archive_read(archive_open(tgz), "hello.txt", as = "text")
+#> [1] "Hello, archive.\n"
 ```
 
 ## Where next
