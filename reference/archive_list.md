@@ -28,11 +28,14 @@ A data frame with one row per member and the columns:
 
 - `method`: the compression method: `"stored"`, `"deflate"`, or the name
   of one zuarchive cannot read (`"deflate64"`, `"bzip2"`, `"lzma"`,
-  `"zstd"`, `"xz"`, `"ppmd"`, `"aes"`), or `"method <n>"` for any other.
+  `"zstd"`, `"xz"`, `"ppmd"`, `"aes"`), `"sparse"` for a GNU sparse tar
+  member, or `"method <n>"` for any other.
 
 - `mtime`: the modification time, a `POSIXct` in UTC.
 
-- `type`: `"file"`, `"directory"` or `"symlink"`.
+- `type`: `"file"`, `"directory"` or `"symlink"`; in a tar archive also
+  `"hardlink"`, and `"other"` for a device, a FIFO or another special
+  member.
 
 - `encrypted`: `TRUE` for a member encrypted with ZipCrypto, strong
   encryption or WinZip AES.
@@ -73,6 +76,19 @@ an encrypted Office document is ordinary streams to the container. The
 same limits apply, but `max_ratio`; `max_name` counts the bytes of the
 whole UTF-8 path. Every sector chain the listing needs is checked first.
 
+**tar** archives (ustar, pax, GNU and older formats; not compressed: a
+`.tar.gz` and the like are refused) have one row per member, in the
+order of the archive. Every header is read and checked first, as Go's
+`archive/tar` reads one, and every member's data must lie inside the
+input. A pax `path` record or a GNU long name gives the name; a name
+that is not well-formed UTF-8 is read as ISO 8859-1. `mtime` keeps the
+fraction of a second a pax record carries. Directories and links have
+size 0; a symbolic or hard link's target is not listed. A GNU sparse
+file is listed with its expanded size and method `"sparse"`, and is not
+read. Devices, FIFOs and other special members are of type `"other"`.
+Global pax headers are checked but are not members. The same limits
+apply, but `max_ratio`: `max_total` counts the members' sizes.
+
 ## Conditions
 
 Every refusal is an error of class `zuarchive_error` and a subclass:
@@ -84,17 +100,21 @@ Every refusal is an error of class `zuarchive_error` and a subclass:
   truncated or inconsistent, or members overlap or point outside the
   archive. For a Compound File: a bad header, a sector chain that loops
   or leaves the file, a directory tree that reaches an entry twice, or a
-  stream declared larger than the file.
+  stream declared larger than the file. For tar: a header whose checksum
+  or numbers are wrong, a pax record that lies about its length, a
+  member cut short by the end of the input, an end marker followed by
+  more headers, or a pax or GNU long-name record with no member after
+  it.
 
 - `zuarchive_error_encrypted`: the central directory itself is
   encrypted.
 
 - `zuarchive_error_format`: a feature zuarchive does not read, such as a
-  multi-disk archive; or a handle over a tar archive, which this version
-  cannot list yet.
+  multi-disk archive, or a compressed tar archive.
 
-- `zuarchive_error_path`: a member name contains a NUL byte; in a
-  Compound File, a name that is empty or contains `/`.
+- `zuarchive_error_path`: a member name contains a NUL byte (in a tar
+  archive, a pax path or link target with one); in a Compound File, a
+  name that is empty or contains `/`.
 
 - `zuarchive_error_not_found`: the handle's file has gone.
 

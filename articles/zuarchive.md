@@ -69,7 +69,7 @@ tryCatch(
   archive_read(small, "data.csv"),
   zuarchive_error_limit = function(e) conditionMessage(e)
 )
-#> [1] "Refusing member \"data.csv\" of \"/tmp/RtmpsPyB7k/demo.zip\": it exceeds `max_member` (uncompressed bytes of one member). See archive_limits()."
+#> [1] "Refusing member \"data.csv\" of \"/tmp/RtmpJ2yU7u/demo.zip\": it exceeds `max_member` (uncompressed bytes of one member). See archive_limits()."
 archive_extract(zipfile, exdir = tempfile())
 ```
 
@@ -88,6 +88,25 @@ archive_write(a, files, format = "zip", mtime = "fixed", compression = "deflate"
 archive_write(b, files, format = "zip", mtime = "fixed", compression = "deflate")
 identical(readBin(a, "raw", file.size(a)), readBin(b, "raw", file.size(b)))
 #> [1] TRUE
+```
+
+## tar works the same way
+
+`format = "tar"` writes a POSIX tar, and the same functions read it.
+Links in an archive are refused on extraction unless `links = TRUE`, and
+never point outside `exdir`.
+
+``` r
+
+tarfile <- tempfile(fileext = ".tar")
+archive_write(tarfile, files, format = "tar", names = c("hello.txt", "data.csv"))
+t <- archive_open(tarfile)
+archive_list(t)[, c("name", "size", "type")]
+#>        name size type
+#> 1 hello.txt   16 file
+#> 2  data.csv    8 file
+archive_read(t, "data.csv", as = "text")
+#> [1] "x,y\n1,2\n"
 ```
 
 ## Where next

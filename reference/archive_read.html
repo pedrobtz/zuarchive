@@ -86,6 +86,9 @@ it, root entry first. A storage reads as <code>raw(0)</code>. The format compare
 names without regard to case, so two paths that differ only in the case
 of ASCII letters are one name, and reading either is refused. The
 stream's sector chain is checked whole before its first byte is read.</p>
+<p>In a tar archive, a directory or a link reads as <code>raw(0)</code>; a sparse
+file or an <code>"other"</code> member raises <code>zuarchive_error_format</code>. A name
+that more than one member carries is refused, as for ZIP.</p>
     </div>
     <div class="section level2">
     <h2 id="conditions">Conditions<a class="anchor" aria-label="anchor" href="#conditions"></a></h2>
@@ -100,11 +103,11 @@ more than one member has that name. For a Compound File, the stream's
 sector chain is broken or shorter than its size.</p></li>
 <li><p><code>zuarchive_error_encrypted</code>: the member is encrypted.</p></li>
 <li><p><code>zuarchive_error_format</code>: the member is compressed with a method other
-than stored or DEFLATE (zstd among them), or, for <code>as = "text"</code>, is not
-UTF-8 text; or <code>as</code> is neither <code>"raw"</code> nor <code>"text"</code>.</p></li>
+than stored or DEFLATE (zstd among them), is a sparse or special tar
+member, or, for <code>as = "text"</code>, is not UTF-8 text; or <code>as</code> is neither
+<code>"raw"</code> nor <code>"text"</code>.</p></li>
 <li><p><code>zuarchive_error_limit</code>: <code>max_member</code> or <code>max_ratio</code> is exceeded.</p></li>
-</ul><p><code>archive_read()</code> and <code><a href="archive_stream.html">archive_stream()</a></code> read ZIP and Compound File
-handles; a tar handle raises <code>zuarchive_error_format</code>.</p><ul><li><p><code>zuarchive_error_path</code>: <code>name</code> is not a single non-empty string.</p></li>
+<li><p><code>zuarchive_error_path</code>: <code>name</code> is not a single non-empty string.</p></li>
 </ul><p>The condition carries <code>member</code>, the name asked for.</p>
     </div>
     <div class="section level2">

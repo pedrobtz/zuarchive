@@ -61,9 +61,12 @@ of the archive's central directory, duplicates included.</p>
 <li><p><code>compressed</code>: the compressed size in bytes.</p></li>
 <li><p><code>method</code>: the compression method: <code>"stored"</code>, <code>"deflate"</code>, or the name
 of one zuarchive cannot read (<code>"deflate64"</code>, <code>"bzip2"</code>, <code>"lzma"</code>,
-<code>"zstd"</code>, <code>"xz"</code>, <code>"ppmd"</code>, <code>"aes"</code>), or <code>"method &lt;n&gt;"</code> for any other.</p></li>
+<code>"zstd"</code>, <code>"xz"</code>, <code>"ppmd"</code>, <code>"aes"</code>), <code>"sparse"</code> for a GNU sparse tar
+member, or <code>"method &lt;n&gt;"</code> for any other.</p></li>
 <li><p><code>mtime</code>: the modification time, a <code>POSIXct</code> in UTC.</p></li>
-<li><p><code>type</code>: <code>"file"</code>, <code>"directory"</code> or <code>"symlink"</code>.</p></li>
+<li><p><code>type</code>: <code>"file"</code>, <code>"directory"</code> or <code>"symlink"</code>; in a tar archive also
+<code>"hardlink"</code>, and <code>"other"</code> for a device, a FIFO or another special
+member.</p></li>
 <li><p><code>encrypted</code>: <code>TRUE</code> for a member encrypted with ZipCrypto, strong
 encryption or WinZip AES.</p></li>
 </ul></div>
@@ -98,6 +101,18 @@ always <code>FALSE</code>: an encrypted Office document is ordinary streams to t
 container. The same limits apply, but <code>max_ratio</code>; <code>max_name</code> counts the
 bytes of the whole UTF-8 path. Every sector chain the listing needs is
 checked first.</p>
+<p><strong>tar</strong> archives (ustar, pax, GNU and older formats; not compressed:
+a <code>.tar.gz</code> and the like are refused) have one row per member, in the
+order of the archive. Every header is read and checked first, as Go's
+<code>archive/tar</code> reads one, and every member's data must lie inside the
+input. A pax <code>path</code> record or a GNU long name gives the name; a name
+that is not well-formed UTF-8 is read as ISO 8859-1. <code>mtime</code> keeps the
+fraction of a second a pax record carries. Directories and links have
+size 0; a symbolic or hard link's target is not listed. A GNU sparse
+file is listed with its expanded size and method <code>"sparse"</code>, and is not
+read. Devices, FIFOs and other special members are of type <code>"other"</code>.
+Global pax headers are checked but are not members. The same limits
+apply, but <code>max_ratio</code>: <code>max_total</code> counts the members' sizes.</p>
     </div>
     <div class="section level2">
     <h2 id="conditions">Conditions<a class="anchor" aria-label="anchor" href="#conditions"></a></h2>
@@ -109,13 +124,17 @@ field names it.</p></li>
 truncated or inconsistent, or members overlap or point outside the
 archive. For a Compound File: a bad header, a sector chain that loops
 or leaves the file, a directory tree that reaches an entry twice, or
-a stream declared larger than the file.</p></li>
+a stream declared larger than the file. For tar: a header whose
+checksum or numbers are wrong, a pax record that lies about its
+length, a member cut short by the end of the input, an end marker
+followed by more headers, or a pax or GNU long-name record with no
+member after it.</p></li>
 <li><p><code>zuarchive_error_encrypted</code>: the central directory itself is encrypted.</p></li>
 <li><p><code>zuarchive_error_format</code>: a feature zuarchive does not read, such as a
-multi-disk archive; or a handle over a tar archive, which this version
-cannot list yet.</p></li>
-<li><p><code>zuarchive_error_path</code>: a member name contains a NUL byte; in a
-Compound File, a name that is empty or contains <code>/</code>.</p></li>
+multi-disk archive, or a compressed tar archive.</p></li>
+<li><p><code>zuarchive_error_path</code>: a member name contains a NUL byte (in a tar
+archive, a pax path or link target with one); in a Compound File, a
+name that is empty or contains <code>/</code>.</p></li>
 <li><p><code>zuarchive_error_not_found</code>: the handle's file has gone.</p></li>
 </ul><p><code>z</code> that is not a handle, or a handle that is not open, raises
 <code>zuarchive_error</code>.</p>

@@ -81,7 +81,8 @@ number from 1 to 2^53.</p></dd>
 <dd><p>Largest ratio of a member's uncompressed bytes to its
 compressed bytes. A number from 1 to <code>.Machine$integer.max</code>; it need not
 be whole. DEFLATE cannot exceed about 1032:1, so the default stops a
-member compressed near that bound.</p></dd>
+member compressed near that bound. tar and Compound File members are
+not compressed, so it does not apply to them.</p></dd>
 
 
 <dt id="arg-max-name">max_name<a class="anchor" aria-label="anchor" href="#arg-max-name"></a></dt>

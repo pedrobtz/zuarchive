@@ -118,7 +118,7 @@ archive.</p>
 <span>  <span class="fu"><a href="../reference/archive_read.html">archive_read</a></span><span class="op">(</span><span class="va">small</span>, <span class="st">"data.csv"</span><span class="op">)</span>,</span>
 <span>  zuarchive_error_limit <span class="op">=</span> <span class="kw">function</span><span class="op">(</span><span class="va">e</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">e</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "Refusing member \"data.csv\" of \"/tmp/RtmpsPyB7k/demo.zip\": it exceeds `max_member` (uncompressed bytes of one member). See archive_limits()."</span></span>
+<span><span class="co">#&gt; [1] "Refusing member \"data.csv\" of \"/tmp/RtmpJ2yU7u/demo.zip\": it exceeds `max_member` (uncompressed bytes of one member). See archive_limits()."</span></span>
 <span><span class="fu"><a href="../reference/archive_extract.html">archive_extract</a></span><span class="op">(</span><span class="va">zipfile</span>, exdir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -135,6 +135,24 @@ identical archives on every platform.</p>
 <span><span class="fu"><a href="../reference/archive_write.html">archive_write</a></span><span class="op">(</span><span class="va">b</span>, <span class="va">files</span>, format <span class="op">=</span> <span class="st">"zip"</span>, mtime <span class="op">=</span> <span class="st">"fixed"</span>, compression <span class="op">=</span> <span class="st">"deflate"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/identical.html" class="external-link">identical</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/readBin.html" class="external-link">readBin</a></span><span class="op">(</span><span class="va">a</span>, <span class="st">"raw"</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.info.html" class="external-link">file.size</a></span><span class="op">(</span><span class="va">a</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/readBin.html" class="external-link">readBin</a></span><span class="op">(</span><span class="va">b</span>, <span class="st">"raw"</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.info.html" class="external-link">file.size</a></span><span class="op">(</span><span class="va">b</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
+</div>
+<div class="section level2">
+<h2 id="tar-works-the-same-way">tar works the same way<a class="anchor" aria-label="anchor" href="#tar-works-the-same-way"></a>
+</h2>
+<p><code>format = "tar"</code> writes a POSIX tar, and the same
+functions read it. Links in an archive are refused on extraction unless
+<code>links = TRUE</code>, and never point outside
+<code>exdir</code>.</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">tarfile</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".tar"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/archive_write.html">archive_write</a></span><span class="op">(</span><span class="va">tarfile</span>, <span class="va">files</span>, format <span class="op">=</span> <span class="st">"tar"</span>, names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hello.txt"</span>, <span class="st">"data.csv"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">t</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/archive_open.html">archive_open</a></span><span class="op">(</span><span class="va">tarfile</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/archive_list.html">archive_list</a></span><span class="op">(</span><span class="va">t</span><span class="op">)</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"size"</span>, <span class="st">"type"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;        name size type</span></span>
+<span><span class="co">#&gt; 1 hello.txt   16 file</span></span>
+<span><span class="co">#&gt; 2  data.csv    8 file</span></span>
+<span><span class="fu"><a href="../reference/archive_read.html">archive_read</a></span><span class="op">(</span><span class="va">t</span>, <span class="st">"data.csv"</span>, as <span class="op">=</span> <span class="st">"text"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] "x,y\n1,2\n"</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="where-next">Where next<a class="anchor" aria-label="anchor" href="#where-next"></a>

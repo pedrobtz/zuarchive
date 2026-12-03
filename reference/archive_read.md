@@ -55,6 +55,10 @@ the case of ASCII letters are one name, and reading either is refused.
 The stream's sector chain is checked whole before its first byte is
 read.
 
+In a tar archive, a directory or a link reads as `raw(0)`; a sparse file
+or an `"other"` member raises `zuarchive_error_format`. A name that more
+than one member carries is refused, as for ZIP.
+
 ## Conditions
 
 Every refusal is an error of class `zuarchive_error` and a subclass.
@@ -74,15 +78,11 @@ and:
 - `zuarchive_error_encrypted`: the member is encrypted.
 
 - `zuarchive_error_format`: the member is compressed with a method other
-  than stored or DEFLATE (zstd among them), or, for `as = "text"`, is
-  not UTF-8 text; or `as` is neither `"raw"` nor `"text"`.
+  than stored or DEFLATE (zstd among them), is a sparse or special tar
+  member, or, for `as = "text"`, is not UTF-8 text; or `as` is neither
+  `"raw"` nor `"text"`.
 
 - `zuarchive_error_limit`: `max_member` or `max_ratio` is exceeded.
-
-`archive_read()` and
-[`archive_stream()`](https://pedrobtz.github.io/zuarchive/reference/archive_stream.md)
-read ZIP and Compound File handles; a tar handle raises
-`zuarchive_error_format`.
 
 - `zuarchive_error_path`: `name` is not a single non-empty string.
 

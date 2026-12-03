@@ -29,5 +29,5 @@ Authors:
 
 Other contributors:
 
-- The Go Authors (ZIP test files in tests/testthat/fixtures/go)
-  \[copyright holder\]
+- The Go Authors (ZIP and tar test files in tests/testthat/fixtures/go
+  and tests/testthat/fixtures/go-tar) \[copyright holder\]

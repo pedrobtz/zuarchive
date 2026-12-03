@@ -49,12 +49,13 @@
 </div>
 <div class="section level2">
 <h2 id="current-state">Current state<a class="anchor" aria-label="anchor" href="#current-state"></a></h2>
-<p>As of 2026-12-02, Stages 0 to 4 of <a href=".agents/roadmap.html"><code>.agents/roadmap.md</code></a> are built:</p>
+<p>As of 2026-12-02, Stages 0 to 5 of <a href=".agents/roadmap.html"><code>.agents/roadmap.md</code></a> are built:</p>
 <ul><li>the handle: <code><a href="reference/archive_open.html">archive_open()</a></code>, <code><a href="reference/archive_format.html">archive_format()</a></code>, <code><a href="reference/archive_limits.html">archive_limits()</a></code> and the <code>zuarchive_error</code> conditions (Stage 1);</li>
 <li>ZIP read: <code><a href="reference/archive_list.html">archive_list()</a></code>, <code><a href="reference/archive_read.html">archive_read()</a></code>, <code><a href="reference/archive_stream.html">archive_stream()</a></code>, stored and DEFLATE, ZIP64, every limit (Stage 2);</li>
 <li>ZIP extract and write: <code><a href="reference/archive_extract.html">archive_extract()</a></code> with the path rules, <code><a href="reference/archive_write.html">archive_write()</a></code> reproducible to the byte (Stage 3);</li>
-<li>Compound File read: the same three readers on versions 3 and 4, streams by path from the root entry (Stage 4). <code><a href="reference/archive_extract.html">archive_extract()</a></code> refuses a Compound File with <code>_format</code> (design §5).</li>
-</ul><p>Not built yet: tar read and write (Stage 5; a tar handle is <code>_format</code>), the gzip, zstd and lz4 codecs (Stage 6), the C API and <code>libzuarchive.a</code> (Stage 7). The roadmap takes it on to v0.1.0.</p>
+<li>Compound File read: the same three readers on versions 3 and 4, streams by path from the root entry (Stage 4). <code><a href="reference/archive_extract.html">archive_extract()</a></code> refuses a Compound File with <code>_format</code> (design §5);</li>
+<li>tar read and write: ustar, pax and GNU read by all four readers, <code>archive_write(format = "tar")</code>, <code>archive_extract(links = )</code> for ZIP and tar links; a compressed tar is <code>_format</code> (Stage 5).</li>
+</ul><p>Not built yet: the gzip, zstd and lz4 codecs, outer compression of tar included (Stage 6), the C API and <code>libzuarchive.a</code> (Stage 7). The roadmap takes it on to v0.1.0.</p>
 </div>
 <div class="section level2">
 <h2 id="versions-and-dependents">Versions and dependents<a class="anchor" aria-label="anchor" href="#versions-and-dependents"></a></h2>
@@ -82,15 +83,19 @@
 <li>
 <code>zuar_zipw.c</code>: the ZIP writer;</li>
 <li>
-<code>zuar_path.c</code>: the extraction path cleaner;</li>
+<code>zuar_path.c</code>: the extraction path cleaner, link target resolution (<code>zuar_link_resolve()</code>) and the file system helpers;</li>
+<li>
+<code>zuar_tar.c</code>: the tar reader, after Go’s <code>archive/tar</code>;</li>
+<li>
+<code>zuar_tarw.c</code>: the tar writer;</li>
 <li>
 <code>zuar_cfb.c</code>: the Compound File reader, adapted from <code>zuxlsx</code>’s <code>cfb.c</code>, needing nothing from miniz.</li>
 </ul></li>
 <li>
-<code>ctest/</code> builds the core alone, against zukomp’s installed <code>libzukomp.a</code>. <code>tools/fuzz/zip.c</code> and <code>tools/fuzz/cfb.c</code> build the two readers under libFuzzer; each harness’s oracle is in its header.</li>
+<code>ctest/</code> builds the core alone, against zukomp’s installed <code>libzukomp.a</code>. <code>tools/fuzz/zip.c</code>, <code>cfb.c</code> and <code>tar.c</code> build the three readers under libFuzzer; each harness’s oracle is in its header.</li>
 <li>
 <code>src/zuarchive.c</code>: the <code>.Call</code> glue, registered with <code>.fixes = "C_"</code> (R calls <code>C_zuarchive_*</code>). It returns status codes; <code>R/conditions.R</code> raises every condition through <code>zuarchive_abort(kind, message, ...)</code>, and <code>abort_status()</code> words them per format.</li>
-<li>The readers (<code><a href="reference/archive_list.html">archive_list()</a></code>, <code><a href="reference/archive_read.html">archive_read()</a></code>, <code><a href="reference/archive_stream.html">archive_stream()</a></code>) open the archive and close it within each call, holding the <code>zuar_zip</code> or <code>zuar_cfb</code> in one <code>zip_call</code> under <code>R_UnwindProtect()</code>, so a callback error, an interrupt or a failed allocation frees it. Never allocate R memory while either is open outside that protection. <code>reader_handle()</code> in <code>R/read.R</code> says which formats each reader takes.</li>
+<li>The readers (<code><a href="reference/archive_list.html">archive_list()</a></code>, <code><a href="reference/archive_read.html">archive_read()</a></code>, <code><a href="reference/archive_stream.html">archive_stream()</a></code>) open the archive and close it within each call, holding the <code>zuar_zip</code>, <code>zuar_cfb</code> or <code>zuar_tar</code> in one <code>zip_call</code> under <code>R_UnwindProtect()</code>, so a callback error, an interrupt or a failed allocation frees it. Never allocate R memory while either is open outside that protection. <code>reader_handle()</code> in <code>R/read.R</code> says which formats each reader takes.</li>
 <li>
 <code>configure</code> / <code>configure.win</code> resolve zukomp’s <code>lib${R_ARCH}/libzukomp.a</code> into <code>src/Makevars(.win)</code> from <code>src/Makevars.in</code>.</li>
 <li>The handle is an external pointer (tag <code>zuarchive_handle</code>) owning a <code>zuar_handle</code>; a raw handle keeps its vector in the protected slot, a path handle reopens its path per use. Readers call the internal <code>handle_check(z)</code> first: it raises for a released, restored or changed handle and returns the format code.</li>
@@ -127,7 +132,7 @@
 <li>
 <code>assurance.yaml</code>: <code>assurance.yml</code> with <code>ungated-jobs: fail</code>, holding <code>.agents/assurance.md</code> and the package’s own workflows to the shared rules.</li>
 <li>
-<code>fuzz.yaml</code>: two <code>fuzz.yml</code> jobs, one per harness (r-actions takes one per call): <code>tools/fuzz/zip.c</code> over <code>src/core/zuar_zip.c</code>, miniz compiled in from <code>pedrobtz/zukomp@0.2.0</code>, and <code>fuzz-cfb</code>, <code>tools/fuzz/cfb.c</code> over <code>src/core/zuar_cfb.c</code>. Each has a <code>reach-floor</code> and its own report job; 30 seconds on pull requests, longer under <code>full-ci</code>, 30 minutes weekly (Sunday 03:17 UTC). The seed corpus is <code>tests/testthat/fixtures/</code>.</li>
+<code>fuzz.yaml</code>: three <code>fuzz.yml</code> jobs, one per harness (r-actions takes one per call): <code>tools/fuzz/zip.c</code> over <code>src/core/zuar_zip.c</code>, miniz compiled in from <code>pedrobtz/zukomp@0.2.0</code>; <code>fuzz-cfb</code>, <code>tools/fuzz/cfb.c</code> over <code>src/core/zuar_cfb.c</code>; and <code>fuzz-tar</code>, <code>tools/fuzz/tar.c</code> over <code>src/core/zuar_tar*.c</code>. Each has a <code>reach-floor</code> and its own report job; 30 seconds on pull requests, longer under <code>full-ci</code>, 30 minutes weekly (Sunday 03:17 UTC). The seed corpus is <code>tests/testthat/fixtures/</code>.</li>
 <li>
 <code>alloc-failure.yaml</code>: <code>alloc-failure.yml</code> over <code>tools/alloc-exercise.R</code>, weekly (Sunday 04:37 UTC), on dispatch and on <code>full-ci</code> pull requests.</li>
 <li>
