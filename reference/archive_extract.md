@@ -46,7 +46,7 @@ members are included. A member is written under the UTF-8 bytes of its
 name in every locale; off Windows, in a locale that is not UTF-8, a path
 whose name is not ASCII is returned as a native string holding those
 bytes, so that [`file.exists()`](https://rdrr.io/r/base/files.html) and
-the rest of R's file functions find the file.
+the other file functions of R find the file.
 
 ## Details
 
