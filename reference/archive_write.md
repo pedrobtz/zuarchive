@@ -28,7 +28,8 @@ archive_write(
 - files:
 
   The files to archive: a character vector of paths. Each must be a
-  regular file; a directory is refused. May be empty, which writes an
+  regular file (or a link to one); a directory, device, FIFO or socket
+  is refused before any file is opened. May be empty, which writes an
   archive with no members.
 
 - format:
@@ -42,10 +43,12 @@ archive_write(
 
 - mtime:
 
-  `"fixed"`, or the members' modification times: a `POSIXct` of length
-  one (for every member) or as long as `files`, from 1980-01-01 00:00:00
-  to 2107-12-31 23:59:58 UTC for ZIP, or from 1970-01-01 00:00:00 to
-  2242-03-16 12:56:31 UTC for tar.
+  `"fixed"`; `"file"`, each file's own modification time
+  ([`file.mtime()`](https://rdrr.io/r/base/file.info.html)); or the
+  members' modification times: a `POSIXct` of length one (for every
+  member) or as long as `files`. Either way each time must lie from
+  1980-01-01 00:00:00 to 2107-12-31 23:59:58 UTC for ZIP, or from
+  1970-01-01 00:00:00 to 2242-03-16 12:56:31 UTC for tar.
 
 - compression:
 
@@ -84,7 +87,7 @@ and time of `mtime`, rounded down to an even second, and reads it back
 as UTC, so
 [`archive_list()`](https://pedrobtz.github.io/zuarchive/reference/archive_list.md)
 returns it unchanged in any time zone. To date members as the files are,
-pass `mtime = file.mtime(files)`.
+pass `mtime = "file"`.
 
 **ZIP64.** The archive uses the ZIP64 records when it needs them,
 decided from the inputs before anything is written: when it has 65535
@@ -97,7 +100,8 @@ reader opens.
 would accept, written in their plain form: no `..` component, no leading
 `/`, no backslash, colon or NUL, no empty or `.` component, no trailing
 `/`. They are stored in UTF-8, with the archive's UTF-8 flag set. A name
-can be used once.
+can be used once, and cannot also be the directory of another (`"a"` and
+`"a/b"`).
 
 The archive is written to a temporary file beside `path` and renamed
 into place when it is complete, so a failure leaves no partial archive
@@ -109,20 +113,26 @@ Each refusal is an error of class `zuarchive_error` and a subclass:
 
 - `zuarchive_error_path`: `path` is not a single path or names a
   directory; `files` is not a character vector without `NA` or empty
-  strings, or names a directory; `names` is not a character vector as
-  long as `files`, or holds a name that is `NA`, empty, longer than
-  65535 bytes (in either format), not a safe relative path in its plain
-  form, or repeated.
+  strings, or names a directory, a device, a FIFO or a socket (anything
+  but a regular file, or a link to one); `names` is not a character
+  vector as long as `files`, or holds a name that is `NA`, empty, longer
+  than 65535 bytes (in either format), not a safe relative path in its
+  plain form, repeated, or the directory of another name (`"a"` with
+  `"a/b"`), which
+  [`archive_extract()`](https://pedrobtz.github.io/zuarchive/reference/archive_extract.md)
+  would refuse.
 
 - `zuarchive_error_not_found`: a file in `files` does not exist or
   cannot be read, or the directory `path` would go in does not exist.
 
 - `zuarchive_error_format`: `format`, `mtime` or `compression` is not
-  one of the values above, or `compression` is one the format cannot use
-  (`"deflate"` for tar); or a member cannot be represented in a ZIP
-  archive as miniz writes one (a DEFLATE member of 4 GiB or more whose
-  compressed bytes would start past the first 4 GiB of the archive, or
-  incompressible data within a few hundred kilobytes under 4 GiB).
+  one of the values above (with `mtime = "file"`, a file dated outside
+  the format's range, named in the condition), or `compression` is one
+  the format cannot use (`"deflate"` for tar); or a member cannot be
+  represented in a ZIP archive as miniz writes one (a DEFLATE member of
+  4 GiB or more whose compressed bytes would start past the first 4 GiB
+  of the archive, or incompressible data within a few hundred kilobytes
+  under 4 GiB).
 
 A failure to write the archive itself (a full disk) raises
 `zuarchive_error` with no subclass. Conditions about one member carry
@@ -150,12 +160,11 @@ archive_list(archive_open(out))
 
 # Dated as the files are, in a directory of the archive:
 archive_write(out, file.path(src, c("hello.txt", "data.csv")),
-  names = c("docs/hello.txt", "docs/data.csv"),
-  mtime = file.mtime(file.path(src, c("hello.txt", "data.csv"))))
+  names = c("docs/hello.txt", "docs/data.csv"), mtime = "file")
 archive_list(archive_open(out))
 #>             name size compressed  method               mtime type encrypted
-#> 1 docs/hello.txt   16         21 deflate 2026-12-03 19:21:58 file     FALSE
-#> 2  docs/data.csv    8         13 deflate 2026-12-03 19:21:58 file     FALSE
+#> 1 docs/hello.txt   16         21 deflate 2026-12-04 22:07:20 file     FALSE
+#> 2  docs/data.csv    8         13 deflate 2026-12-04 22:07:20 file     FALSE
 
 # The same files as a tar archive:
 tar <- tempfile(fileext = ".tar")

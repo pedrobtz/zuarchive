@@ -152,7 +152,7 @@
 <li>
 <code>alloc-failure.yaml</code>: <code>alloc-failure.yml</code> over <code>tools/alloc-exercise.R</code>, weekly (Sunday 04:37 UTC), on dispatch and on <code>full-ci</code> pull requests.</li>
 <li>
-<code>platforms.yaml</code>: <code>platforms.yml</code>, one job each on macOS, Windows and Ubuntu running <code>tools/ci/platform.sh</code> (today <code>tools/check-linking.sh</code>, the C interface’s linking test), at both profiles.</li>
+<code>platforms.yaml</code>: <code>platforms.yml</code>, one job each on macOS, Windows and Ubuntu running <code>tools/ci/platform.sh</code> (today <code>tools/check-linking.sh</code>, the C interface’s linking test, and on Ubuntu both ctest suites under ASan and UBSan), at both profiles.</li>
 <li>
 <code>revdep.yaml</code>: <code>revdep.yml</code>, building each consumer in <code>tools/revdep/consumers.txt</code> (today zuxlsx’s <code>zuarchive-backend</code>) against this checkout and running its suite; on pull requests that touch what a consumer compiles or links (<code>inst/include/</code>, <code>src/core/</code>, the build, <code>DESCRIPTION</code>), honouring the CI labels, weekly (Saturday 15:17 UTC) and on dispatch.</li>
 <li>

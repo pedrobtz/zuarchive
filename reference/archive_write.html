@@ -70,7 +70,8 @@ there is replaced.</p></dd>
 
 <dt id="arg-files">files<a class="anchor" aria-label="anchor" href="#arg-files"></a></dt>
 <dd><p>The files to archive: a character vector of paths. Each must
-be a regular file; a directory is refused. May be empty, which writes
+be a regular file (or a link to one); a directory, device, FIFO or
+socket is refused before any file is opened. May be empty, which writes
 an archive with no members.</p></dd>
 
 
@@ -84,8 +85,10 @@ as <code>files</code>. By default, the files' base names.</p></dd>
 
 
 <dt id="arg-mtime">mtime<a class="anchor" aria-label="anchor" href="#arg-mtime"></a></dt>
-<dd><p><code>"fixed"</code>, or the members' modification times: a <code>POSIXct</code>
-of length one (for every member) or as long as <code>files</code>, from
+<dd><p><code>"fixed"</code>; <code>"file"</code>, each file's own modification time
+(<code><a href="https://rdrr.io/r/base/file.info.html" class="external-link">file.mtime()</a></code>); or the members' modification times: a <code>POSIXct</code>
+of length one (for every member) or as long as <code>files</code>. Either way
+each time must lie from
 1980-01-01 00:00:00 to 2107-12-31 23:59:58 UTC for ZIP, or from
 1970-01-01 00:00:00 to 2242-03-16 12:56:31 UTC for tar.</p></dd>
 
@@ -123,7 +126,7 @@ not compressed: compress the whole archive with another tool if needed.</p>
 time zone and a resolution of two seconds. zuarchive stores the UTC
 date and time of <code>mtime</code>, rounded down to an even second, and reads it
 back as UTC, so <code><a href="archive_list.html">archive_list()</a></code> returns it unchanged in any time zone.
-To date members as the files are, pass <code>mtime = file.mtime(files)</code>.</p>
+To date members as the files are, pass <code>mtime = "file"</code>.</p>
 <p><strong>ZIP64.</strong> The archive uses the ZIP64 records when it needs them, decided
 from the inputs before anything is written: when it has 65535 members or
 more, a member of 4 GiB (2^32 - 1 bytes) or more, or members that could
@@ -132,7 +135,7 @@ add up to that much. Otherwise it is a plain ZIP that any reader opens.</p>
 written in their plain form: no <code>..</code> component, no leading <code>/</code>, no
 backslash, colon or NUL, no empty or <code>.</code> component, no trailing <code>/</code>. They
 are stored in UTF-8, with the archive's UTF-8 flag set. A name can be used
-once.</p>
+once, and cannot also be the directory of another (<code>"a"</code> and <code>"a/b"</code>).</p>
 <p>The archive is written to a temporary file beside <code>path</code> and renamed into
 place when it is complete, so a failure leaves no partial archive and
 does not touch an existing file at <code>path</code>.</p>
@@ -143,15 +146,18 @@ does not touch an existing file at <code>path</code>.</p>
 
 <p>Each refusal is an error of class <code>zuarchive_error</code> and a subclass:</p><ul><li><p><code>zuarchive_error_path</code>: <code>path</code> is not a single path or names a
 directory; <code>files</code> is not a character vector without <code>NA</code> or empty
-strings, or names a directory; <code>names</code> is not a character vector as
+strings, or names a directory, a device, a FIFO or a socket (anything
+but a regular file, or a link to one); <code>names</code> is not a character vector as
 long as <code>files</code>, or holds a name that is <code>NA</code>, empty, longer than 65535
 bytes (in either format), not a safe relative path in its plain form,
-or repeated.</p></li>
+repeated, or the directory of another name (<code>"a"</code> with <code>"a/b"</code>), which
+<code><a href="archive_extract.html">archive_extract()</a></code> would refuse.</p></li>
 <li><p><code>zuarchive_error_not_found</code>: a file in <code>files</code> does not exist or cannot
 be read, or the directory <code>path</code> would go in does not exist.</p></li>
 <li><p><code>zuarchive_error_format</code>: <code>format</code>, <code>mtime</code> or <code>compression</code> is not
-one of the values above, or <code>compression</code> is one the format cannot use
-(<code>"deflate"</code> for tar); or a member cannot be represented in a ZIP
+one of the values above (with <code>mtime = "file"</code>, a file dated outside
+the format's range, named in the condition), or <code>compression</code> is one
+the format cannot use (<code>"deflate"</code> for tar); or a member cannot be represented in a ZIP
 archive as miniz writes one (a DEFLATE member of 4 GiB or more whose
 compressed bytes would start past the first 4 GiB of the archive, or
 incompressible data within a few hundred kilobytes under 4 GiB).</p></li>
@@ -180,12 +186,11 @@ incompressible data within a few hundred kilobytes under 4 GiB).</p></li>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Dated as the files are, in a directory of the archive:</span></span></span>
 <span class="r-in"><span><span class="fu">archive_write</span><span class="op">(</span><span class="va">out</span>, <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">src</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hello.txt"</span>, <span class="st">"data.csv"</span><span class="op">)</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"docs/hello.txt"</span>, <span class="st">"docs/data.csv"</span><span class="op">)</span>,</span></span>
-<span class="r-in"><span>  mtime <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.info.html" class="external-link">file.mtime</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">src</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hello.txt"</span>, <span class="st">"data.csv"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  names <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"docs/hello.txt"</span>, <span class="st">"docs/data.csv"</span><span class="op">)</span>, mtime <span class="op">=</span> <span class="st">"file"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="archive_list.html">archive_list</a></span><span class="op">(</span><span class="fu"><a href="archive_open.html">archive_open</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>             name size compressed  method               mtime type encrypted</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 docs/hello.txt   16         21 deflate 2026-12-03 19:21:58 file     FALSE</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  docs/data.csv    8         13 deflate 2026-12-03 19:21:58 file     FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 docs/hello.txt   16         21 deflate 2026-12-04 22:07:20 file     FALSE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  docs/data.csv    8         13 deflate 2026-12-04 22:07:20 file     FALSE</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># The same files as a tar archive:</span></span></span>
 <span class="r-in"><span><span class="va">tar</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempfile</a></span><span class="op">(</span>fileext <span class="op">=</span> <span class="st">".tar"</span><span class="op">)</span></span></span>

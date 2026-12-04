@@ -96,6 +96,53 @@
   on every platform, locale and time zone; no host-dependent field is
   written. A failed write leaves `path` as it was.
 
+### Fixes from the critical review
+
+- [`archive_write()`](https://pedrobtz.github.io/zuarchive/reference/archive_write.md)
+  refuses a device, FIFO or socket in `files` with
+  `zuarchive_error_path` before opening anything (it could block or
+  write bytes it never measured), and a file that grows while it is
+  written is a read error
+  ([\#50](https://github.com/pedrobtz/zuarchive/issues/50)).
+- [`archive_write()`](https://pedrobtz.github.io/zuarchive/reference/archive_write.md)
+  refuses a name that is also the directory of another (`"a"` and
+  `"a/b"`), which
+  [`archive_extract()`](https://pedrobtz.github.io/zuarchive/reference/archive_extract.md)
+  would refuse
+  ([\#54](https://github.com/pedrobtz/zuarchive/issues/54)).
+- `archive_write(mtime = "file")` dates each member as its file is
+  modified; a time the format cannot hold is `zuarchive_error_format`
+  naming the file
+  ([\#55](https://github.com/pedrobtz/zuarchive/issues/55)).
+- Member names reach the C core as UTF-8 in any locale, so a name read
+  in the C or a Latin-1 locale finds its member, and
+  [`archive_extract()`](https://pedrobtz.github.io/zuarchive/reference/archive_extract.md)
+  returns paths [`file.exists()`](https://rdrr.io/r/base/files.html)
+  finds there ([\#49](https://github.com/pedrobtz/zuarchive/issues/49),
+  [\#51](https://github.com/pedrobtz/zuarchive/issues/51)).
+- A symbolic link to its own directory is written as `"."`
+  ([\#52](https://github.com/pedrobtz/zuarchive/issues/52)), and a
+  status the R layer has no words for is still a `zuarchive_error`
+  ([\#52](https://github.com/pedrobtz/zuarchive/issues/52)).
+- Compound File streams that share a sector are
+  `zuarchive_error_malformed` at open, so a small file can no longer
+  hand over its bytes once per stream that points at them
+  ([\#53](https://github.com/pedrobtz/zuarchive/issues/53)).
+- On Windows a symbolic link or junction among extraction’s directories
+  is refused with `zuarchive_error_path`, as on other systems
+  ([\#47](https://github.com/pedrobtz/zuarchive/issues/47)).
+- Three refusals named the wrong thing: a raw vector’s archive was
+  quoted as “the archive” or “in memory”, and a refusal with no member
+  said `is named .`
+  ([\#58](https://github.com/pedrobtz/zuarchive/issues/58)).
+- C interface: a sink that calls back into the archive it is fed from
+  gets the new `ZUAR_E_BUSY` (appended to `zuar_status`) instead of
+  freeing the reader under the stream; its close waits for the stream to
+  end ([\#48](https://github.com/pedrobtz/zuarchive/issues/48)). Path
+  archives read at an offset with `pread()`, so a forked child no longer
+  moves its parent’s file offset
+  ([\#56](https://github.com/pedrobtz/zuarchive/issues/56)).
+
 ### C interface
 
 - `inst/include/zuarchive.h` lets other packages open a ZIP, tar or

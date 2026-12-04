@@ -81,7 +81,11 @@ to write those that stay inside <code>exdir</code>, as described above.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The paths written, invisibly: <code>exdir</code> joined with each extracted
 member's cleaned name, in the archive's order. Directory and link
-members are included.</p>
+members are included. A member is written under the UTF-8 bytes of
+its name in every locale; off Windows, in a locale that is not UTF-8,
+a path whose name is not ASCII is returned as a native string holding
+those bytes, so that <code><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists()</a></code> and the rest of R's file
+functions find the file.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

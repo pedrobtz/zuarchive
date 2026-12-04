@@ -65,6 +65,21 @@
 <li>With the default <code>mtime = "fixed"</code> the same inputs give the same bytes on every platform, locale and time zone; no host-dependent field is written. A failed write leaves <code>path</code> as it was.</li>
 </ul></div>
 <div class="section level3">
+<h3 id="fixes-from-the-critical-review-0-1-0">Fixes from the critical review<a class="anchor" aria-label="anchor" href="#fixes-from-the-critical-review-0-1-0"></a></h3>
+<ul><li>
+<code><a href="../reference/archive_write.html">archive_write()</a></code> refuses a device, FIFO or socket in <code>files</code> with <code>zuarchive_error_path</code> before opening anything (it could block or write bytes it never measured), and a file that grows while it is written is a read error (<a href="https://github.com/pedrobtz/zuarchive/issues/50" class="external-link">#50</a>).</li>
+<li>
+<code><a href="../reference/archive_write.html">archive_write()</a></code> refuses a name that is also the directory of another (<code>"a"</code> and <code>"a/b"</code>), which <code><a href="../reference/archive_extract.html">archive_extract()</a></code> would refuse (<a href="https://github.com/pedrobtz/zuarchive/issues/54" class="external-link">#54</a>).</li>
+<li>
+<code>archive_write(mtime = "file")</code> dates each member as its file is modified; a time the format cannot hold is <code>zuarchive_error_format</code> naming the file (<a href="https://github.com/pedrobtz/zuarchive/issues/55" class="external-link">#55</a>).</li>
+<li>Member names reach the C core as UTF-8 in any locale, so a name read in the C or a Latin-1 locale finds its member, and <code><a href="../reference/archive_extract.html">archive_extract()</a></code> returns paths <code><a href="https://rdrr.io/r/base/files.html" class="external-link">file.exists()</a></code> finds there (<a href="https://github.com/pedrobtz/zuarchive/issues/49" class="external-link">#49</a>, <a href="https://github.com/pedrobtz/zuarchive/issues/51" class="external-link">#51</a>).</li>
+<li>A symbolic link to its own directory is written as <code>"."</code> (<a href="https://github.com/pedrobtz/zuarchive/issues/52" class="external-link">#52</a>), and a status the R layer has no words for is still a <code>zuarchive_error</code> (<a href="https://github.com/pedrobtz/zuarchive/issues/52" class="external-link">#52</a>).</li>
+<li>Compound File streams that share a sector are <code>zuarchive_error_malformed</code> at open, so a small file can no longer hand over its bytes once per stream that points at them (<a href="https://github.com/pedrobtz/zuarchive/issues/53" class="external-link">#53</a>).</li>
+<li>On Windows a symbolic link or junction among extraction’s directories is refused with <code>zuarchive_error_path</code>, as on other systems (<a href="https://github.com/pedrobtz/zuarchive/issues/47" class="external-link">#47</a>).</li>
+<li>Three refusals named the wrong thing: a raw vector’s archive was quoted as “the archive” or “in memory”, and a refusal with no member said <code>is named .</code> (<a href="https://github.com/pedrobtz/zuarchive/issues/58" class="external-link">#58</a>).</li>
+<li>C interface: a sink that calls back into the archive it is fed from gets the new <code>ZUAR_E_BUSY</code> (appended to <code>zuar_status</code>) instead of freeing the reader under the stream; its close waits for the stream to end (<a href="https://github.com/pedrobtz/zuarchive/issues/48" class="external-link">#48</a>). Path archives read at an offset with <code>pread()</code>, so a forked child no longer moves its parent’s file offset (<a href="https://github.com/pedrobtz/zuarchive/issues/56" class="external-link">#56</a>).</li>
+</ul></div>
+<div class="section level3">
 <h3 id="c-interface-0-1-0">C interface<a class="anchor" aria-label="anchor" href="#c-interface-0-1-0"></a></h3>
 <ul><li>
 <code>inst/include/zuarchive.h</code> lets other packages open a ZIP, tar or Compound File from memory or a path, list it, find a member by name, read it whole or stream it in chunks, and read a Compound File stream by its path below the root (<code>zuar_archive_cfb_stream()</code>), with the same limits, checks and statuses as the R readers.</li>

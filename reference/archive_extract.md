@@ -42,7 +42,11 @@ archive_extract(x, exdir, members = NULL, links = FALSE)
 
 The paths written, invisibly: `exdir` joined with each extracted
 member's cleaned name, in the archive's order. Directory and link
-members are included.
+members are included. A member is written under the UTF-8 bytes of its
+name in every locale; off Windows, in a locale that is not UTF-8, a path
+whose name is not ASCII is returned as a native string holding those
+bytes, so that [`file.exists()`](https://rdrr.io/r/base/files.html) and
+the rest of R's file functions find the file.
 
 ## Details
 
