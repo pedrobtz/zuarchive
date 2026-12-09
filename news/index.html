@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">zuarchive</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,16 +34,16 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="0.1.0" id="zuarchive-010">zuarchive 0.1.0<a class="anchor" aria-label="anchor" href="#zuarchive-010"></a></h2>
+<h2 class="pkg-version" data-toc-text="development version" id="zuarchive-development-version">zuarchive (development version)<a class="anchor" aria-label="anchor" href="#zuarchive-development-version"></a></h2>
 <ul><li>Initial CRAN submission.</li>
 </ul><div class="section level3">
-<h3 id="opening-archives-0-1-0">Opening archives<a class="anchor" aria-label="anchor" href="#opening-archives-0-1-0"></a></h3>
+<h3 id="opening-archives-development-version">Opening archives<a class="anchor" aria-label="anchor" href="#opening-archives-development-version"></a></h3>
 <ul><li>
 <code><a href="../reference/archive_open.html">archive_open()</a></code> opens a ZIP, tar or Compound File archive from a path or a raw vector and returns a handle. <code><a href="../reference/archive_format.html">archive_format()</a></code> names the format from the bytes’ magic numbers, never from the file name, and <code><a href="../reference/archive_limits.html">archive_limits()</a></code> sets the limits the readers enforce.</li>
 <li>Refusals are conditions of class <code>zuarchive_error</code>, with the subclasses <code>zuarchive_error_format</code>, <code>_path</code>, <code>_not_found</code>, <code>_limit</code>, <code>_malformed</code>, <code>_crc</code> and <code>_encrypted</code>.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="reading-0-1-0">Reading<a class="anchor" aria-label="anchor" href="#reading-0-1-0"></a></h3>
+<h3 id="reading-development-version">Reading<a class="anchor" aria-label="anchor" href="#reading-development-version"></a></h3>
 <ul><li>
 <code><a href="../reference/archive_list.html">archive_list()</a></code> lists an archive’s members (name, sizes, method, modification time, type, encryption); <code><a href="../reference/archive_read.html">archive_read()</a></code> returns one member as a raw vector or as UTF-8 text; <code><a href="../reference/archive_stream.html">archive_stream()</a></code> hands a member to a callback in chunks.</li>
 <li>ZIP: stored, DEFLATE and Zstandard (method 93) members, ZIP64 included, with every CRC-32 checked and every <code><a href="../reference/archive_limits.html">archive_limits()</a></code> limit enforced before anything is inflated. Encrypted members raise <code>zuarchive_error_encrypted</code>, other compression methods <code>zuarchive_error_format</code>, corrupt archives <code>zuarchive_error_malformed</code> and a CRC mismatch <code>zuarchive_error_crc</code>.</li>
@@ -52,20 +52,20 @@
 <li>Compound Files ([MS-CFB], “OLE2”: legacy <code>.doc</code>, <code>.xls</code>, <code>.ppt</code>, encrypted Office files), versions 3 and 4. Storages and streams are listed by path from the root entry (<code>"Root Entry/WordDocument"</code>), storages as directories; a stream reads by that path, matched byte for byte. Every sector chain is checked before any byte is handed over, and every <code><a href="../reference/archive_limits.html">archive_limits()</a></code> limit but <code>max_ratio</code> applies. Loops, sectors past the end, two names equal but for case and other corruption raise <code>zuarchive_error_malformed</code>; a name with a NUL or <code>/</code> <code>zuarchive_error_path</code>.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="extracting-0-1-0">Extracting<a class="anchor" aria-label="anchor" href="#extracting-0-1-0"></a></h3>
+<h3 id="extracting-development-version">Extracting<a class="anchor" aria-label="anchor" href="#extracting-development-version"></a></h3>
 <ul><li>
 <code><a href="../reference/archive_extract.html">archive_extract()</a></code> writes a ZIP’s or a tar’s members under <code>exdir</code>, and never outside it: every member’s path is checked before anything is written, and <code>..</code>, absolute paths, drive letters, colons, backslashes, NUL bytes and duplicate paths are refused with <code>zuarchive_error_path</code> (on Windows, device names and trailing dots or spaces too). Nothing is overwritten, and a symbolic link on the way is not followed. A member found corrupt part-way is removed, and the condition lists in <code>written</code> the files written before it.</li>
 <li>Links are refused by default (<code>links = FALSE</code>). With <code>links = TRUE</code> a symbolic link is written when its target stays inside <code>exdir</code>, and a hard link is written as a copy of an earlier member it names; targets that are absolute or climb out are refused either way. On Windows a symbolic link the process may not create is <code>zuarchive_error_path</code>, naming the missing privilege.</li>
 <li>Compound Files are not extracted (<code>zuarchive_error_format</code>).</li>
 </ul></div>
 <div class="section level3">
-<h3 id="writing-0-1-0">Writing<a class="anchor" aria-label="anchor" href="#writing-0-1-0"></a></h3>
+<h3 id="writing-development-version">Writing<a class="anchor" aria-label="anchor" href="#writing-development-version"></a></h3>
 <ul><li>
 <code><a href="../reference/archive_write.html">archive_write()</a></code> writes a ZIP (stored or DEFLATE, ZIP64 when sizes or counts need it, UTF-8 names) or, with <code>format = "tar"</code>, a POSIX ustar with a pax header for a name over 100 bytes or not ASCII. Entries are written in the order given. <code>compression = NULL</code>, the default, is each format’s own: DEFLATE for ZIP, none for tar.</li>
 <li>With the default <code>mtime = "fixed"</code> the same inputs give the same bytes on every platform, locale and time zone; no host-dependent field is written. A failed write leaves <code>path</code> as it was.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="fixes-from-the-critical-review-0-1-0">Fixes from the critical review<a class="anchor" aria-label="anchor" href="#fixes-from-the-critical-review-0-1-0"></a></h3>
+<h3 id="fixes-from-the-critical-review-development-version">Fixes from the critical review<a class="anchor" aria-label="anchor" href="#fixes-from-the-critical-review-development-version"></a></h3>
 <ul><li>
 <code><a href="../reference/archive_write.html">archive_write()</a></code> refuses a device, FIFO or socket in <code>files</code> with <code>zuarchive_error_path</code> before opening anything (it could block or write bytes it never measured), and a file that grows while it is written is a read error (<a href="https://github.com/pedrobtz/zuarchive/issues/50" class="external-link">#50</a>).</li>
 <li>
@@ -80,7 +80,7 @@
 <li>C interface: a sink that calls back into the archive it is fed from gets the new <code>ZUAR_E_BUSY</code> (appended to <code>zuar_status</code>) instead of freeing the reader under the stream; its close waits for the stream to end (<a href="https://github.com/pedrobtz/zuarchive/issues/48" class="external-link">#48</a>). Path archives read at an offset with <code>pread()</code>, so a forked child no longer moves its parent’s file offset (<a href="https://github.com/pedrobtz/zuarchive/issues/56" class="external-link">#56</a>).</li>
 </ul></div>
 <div class="section level3">
-<h3 id="c-interface-0-1-0">C interface<a class="anchor" aria-label="anchor" href="#c-interface-0-1-0"></a></h3>
+<h3 id="c-interface-development-version">C interface<a class="anchor" aria-label="anchor" href="#c-interface-development-version"></a></h3>
 <ul><li>
 <code>inst/include/zuarchive.h</code> lets other packages open a ZIP, tar or Compound File from memory or a path, list it, find a member by name, read it whole or stream it in chunks, and read a Compound File stream by its path below the root (<code>zuar_archive_cfb_stream()</code>), with the same limits, checks and statuses as the R readers.</li>
 <li>A member can also be read by pulling: <code>zuar_archive_member_open()</code>, then <code>zuar_member_read()</code> for as many bytes as the caller wants at a time, then <code>zuar_member_close()</code>. A ZIP member’s CRC-32 is compared after its last byte has been handed over. Several members may be open at once, and closing the archive first leaves them safe to close.</li>
@@ -88,7 +88,7 @@
 <li>Paths are UTF-8 for the C interface on every system; <code>zuar_archive_open_path()</code> refuses a path that is not valid UTF-8 with <code>ZUAR_E_ARG</code>.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="installation-0-1-0">Installation<a class="anchor" aria-label="anchor" href="#installation-0-1-0"></a></h3>
+<h3 id="installation-development-version">Installation<a class="anchor" aria-label="anchor" href="#installation-development-version"></a></h3>
 <ul><li>miniz, the ZIP writer and the gzip, zstd and lz4 codecs are linked statically from zukomp’s <code>libzukomp.a</code> (<code>LinkingTo: zukomp</code>); zukomp is not loaded at run time. <code>configure</code> checks that the installed zukomp’s archive carries the ZIP writer and <code>zukomp_static_api()</code>, and says how to get one that does when it does not.</li>
 <li>On Windows zuarchive opens, creates and extracts through the wide-character functions, so a path outside the system code page works under R 4.1 too.</li>
 </ul></div>
