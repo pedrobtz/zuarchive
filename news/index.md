@@ -1,6 +1,6 @@
 # Changelog
 
-## zuarchive (development version)
+## zuarchive 0.1.0
 
 - Initial CRAN submission.
 
